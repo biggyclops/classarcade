@@ -49,7 +49,7 @@ const colors = { mint:'#6ff2ce', gold:'#ffe383', ice:'#c6eaf2' };
 const flightDuration = 20;
 const flightTime = get('flightTime');
 let gate, phase, question, gapHalfHeight, birdX, birdY, velocity, step, clock, previous;
-let flightRemaining, wallCleared;
+let flightRemaining, wallCleared, obstacles=[], clearedWalls=0, scroll=0;
 const wingsUp = new Image();
 wingsUp.src = 'kingfisher-up.webp';
 const wingsDown = new Image();
@@ -204,7 +204,7 @@ get('answerForm').addEventListener('submit',event=>{
   const feedback=isChoice() ? (relationIsFunction(pairs)
     ? 'Each input has exactly one output. '
     : 'One input has two different outputs. ') : 'Correct. ';
-  setMessage(feedback+'Launch for 20 seconds of flight. Stay near y = '+shown(y)+' to clear the opening.');
+  setMessage(feedback+'Launch for 20 seconds of flight. Start at y = '+shown(y)+' and fly through successive walls.');
   get('launch').focus();
 });
 get('hint').onclick=()=>{
@@ -218,13 +218,17 @@ get('launch').onclick=()=>{
   previous=undefined;
   flightRemaining=flightDuration;
   wallCleared=false;
+  clearedWalls=0;
+  scroll=0;
+  obstacles=[{x:question.x,y:question.y,half:opening(),passed:false}];
+  fillWalls();
   flightTime.textContent=flightDuration+'s';
   flightTime.hidden=false;
   downstrokeUntil=0;
   birdX=0;
   birdY=question.y;
   velocity=0;
-  step=(question.x+.72)/2.65;
+  step=Math.max(1.8,Math.min(2.6,(question.x+.72)/2.65));
   get('launch').hidden=true;
   get('flap').disabled=false;
   get('flap').focus();
@@ -245,39 +249,46 @@ window.addEventListener('keydown',event=>{
   }
 });
 
+function fillWalls(){
+  while(obstacles[obstacles.length-1].x < scroll+12){
+    const last=obstacles[obstacles.length-1];
+    const y=Math.max(-4.5,Math.min(4.5,last.y+(Math.random()*2-1)*2.2));
+    obstacles.push({x:last.x+3.2,y,half:Math.max(1.35,2.15-gate*.025-clearedWalls*.035),passed:false});
+  }
+}
+function retryFlight(){
+  phase='ready';
+  birdX=0; birdY=question.y; velocity=0;
+  flightTime.hidden=true;
+  get('flap').disabled=true;
+  get('launch').hidden=false;
+  get('launch').textContent='Retry flight';
+  get('heading').textContent='Try the flight again';
+  setMessage('Your answer is still correct. Flap sooner and aim for the next opening.');
+  get('launch').focus();
+}
 function update(dt, elapsed){
   if(phase!=='fly') return;
-  birdX+=step*dt;
+  scroll+=step*dt*(1+Math.min(.25,clearedWalls*.025));
   velocity-=6.8*dt;
   birdY+=velocity*dt;
-  const distance=birdX-question.x;
-  if(!wallCleared){
-    const hitsWall=distance>-.19 && distance<.67 && Math.abs(birdY-question.y)>opening()-.28;
-    if(hitsWall || Math.abs(birdY)>7.4){
-      phase='ready';
-      flightTime.hidden=true;
-      get('flap').disabled=true;
-      get('launch').hidden=false;
-      get('launch').textContent='Retry flight';
-      get('heading').textContent='Try the flight again';
-      setMessage('Your answer is still correct. Flap a little sooner when the bird drops.');
-      get('launch').focus();
-      return;
+  if(Math.abs(birdY)>6.8){retryFlight();return;}
+  for(const obstacle of obstacles){
+    const distance=scroll-obstacle.x;
+    if(distance>-.29 && distance<.77 && Math.abs(birdY-obstacle.y)>obstacle.half-.45){
+      retryFlight();return;
     }
-    if(distance>=.67){
+    if(!obstacle.passed && distance>=.77){
+      obstacle.passed=true;
       wallCleared=true;
-      get('heading').textContent='Keep flying';
-      setMessage('Opening cleared. Keep flapping until the next gate.');
-    }
-  }else{
-    if(birdX>8) birdX=0;
-    if(Math.abs(birdY)>7.4){
-      birdY=0;
-      velocity=0;
+      clearedWalls++;
+      get('heading').textContent='Walls cleared: '+clearedWalls;
+      setMessage('Keep flying! Aim for the next opening.');
     }
   }
-
-  flightRemaining-=elapsed;
+  fillWalls();
+  while(obstacles.length>1 && obstacles[0].x<scroll-2) obstacles.shift();
+  flightRemaining-=dt;
   const countdown=Math.max(0,Math.ceil(flightRemaining))+'s';
   if(flightTime.textContent!==countdown) flightTime.textContent=countdown;
   if(wallCleared && flightRemaining<=1e-9) finishFlight();
@@ -314,7 +325,7 @@ function background(){
   const sky=ctx.createLinearGradient(0,0,0,470);
   sky.addColorStop(0,'#101c3a');sky.addColorStop(.7,'#24536b');sky.addColorStop(1,'#477982');
   ctx.fillStyle=sky;ctx.fillRect(0,0,780,470);
-  const drift=phase==='fly' && wallCleared ? (clock*45)%780 : 0;
+  const drift=phase==='fly' ? (scroll*25)%780 : 0;
   for(let i=0;i<52;i++){
     const x=(i*193+31-drift+780)%780;
     const y=(i*71+11)%290;
@@ -344,9 +355,11 @@ function grid(){
   label('y',20,23,colors.mint,17);
   label('x',753,448,colors.mint,17);
 }
-function wall(){
-  const x=sx(question.x);
-  const top=sy(question.y+opening()), bottom=sy(question.y-opening());
+function wall(obstacle=null){
+  const x=sx(obstacle?obstacle.x-scroll:question.x);
+  const y=obstacle?obstacle.y:question.y;
+  const half=obstacle?obstacle.half:opening();
+  const top=sy(y+half), bottom=sy(y-half);
   const unlocked=phase!=='solve';
   const metal=ctx.createLinearGradient(x,0,x+37,0);
   metal.addColorStop(0,'#0f2039');metal.addColorStop(.42,'#416379');metal.addColorStop(1,'#1a334e');
@@ -356,14 +369,16 @@ function wall(){
   ctx.fillStyle=unlocked?colors.mint:colors.gold;
   if(unlocked){
     ctx.fillRect(x-3,top-5,43,5);ctx.fillRect(x-3,bottom,43,5);
-    ctx.setLineDash([6,6]);
-    line(49,sy(question.y),750,sy(question.y),'#7af3cd',1.5);
-    ctx.setLineDash([]);
-    label('y = '+shown(question.y),x+47,sy(question.y)-9,colors.mint,17);
+    if(!obstacle){
+      ctx.setLineDash([6,6]);
+      line(49,sy(question.y),750,sy(question.y),'#7af3cd',1.5);
+      ctx.setLineDash([]);
+      label('y = '+shown(question.y),x+47,sy(question.y)-9,colors.mint,17);
+    }
   }else{
     ctx.fillRect(x,34,4,393);
   }
-  label('x = '+question.x,x-4,25,colors.gold,16);
+  if(!obstacle) label('x = '+question.x,x-4,25,colors.gold,16);
 }
 function drawBird(){
   ctx.save();
@@ -386,7 +401,11 @@ function frame(now){
   clock+=dt;
   if(!document.hidden) update(dt,elapsed);
   background();grid();
-  if(phase==='solve' || phase==='ready' || (phase==='fly' && !wallCleared)) wall();
+  if(phase==='solve' || phase==='ready') wall();
+  if(phase==='fly') for(const obstacle of obstacles){
+    const x=obstacle.x-scroll;
+    if(x>-.9 && x<9.5) wall(obstacle);
+  }
   if(phase==='solve' && ['graph','vertical'].includes(question.kind)){
     for(const [x,y] of question.pairs){
       ctx.beginPath();ctx.arc(sx(x),sy(y),7,0,Math.PI*2);
