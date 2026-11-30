@@ -17,14 +17,15 @@ export type Game = {
 const conceptGames: Game[] = [
   {
     id: 0,
-    title: "Slope: Overdrive",
+    title: "Slope: Overdrive — Midnight Circuit",
+    launchUrl: "/games/slope-overdrive/index.html",
     short: "SLOPE",
     genre: "Street racing",
-    skill: "Linear equations",
+    skill: "Timing and spatial awareness",
     description:
-      "Own the racing line. Tune your ride, read the road, and turn every slope into a competitive edge. The city is yours after dark.",
+      "Choose a car and race three rivals through rain-slick streets. Chain drifts, skim past traffic, and save your nitro for the straight.",
     color: "#ee9a63",
-    time: "24 min",
+    time: "1–2 min",
     progress: 62,
     classroom: ["Algebra 1A"],
   },

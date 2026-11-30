@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b19">
+<title>Slope: Overdrive — Midnight Circuit</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="renderer.js"></script>
+<script defer src="audio.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<main id="cabinet" aria-label="Slope: Overdrive — Midnight Circuit">
+<canvas id="scene" aria-label="Rear-view midnight circuit"></canvas>
+<div id="hud" hidden>
+  <div class="position"><span>POSITION <span class="flag" aria-hidden="true">🏁</span></span><strong id="position">4th</strong><small id="progress"></small></div>
+  <div class="speed"><span>SPEED</span><strong id="speed">000</strong><span>KM/H</span></div>
+  <div class="brand" aria-label="Slope: Overdrive"><b>Slope:</b><i>Overdrive</i></div>
+  <div class="gauges">
+    <div><label for="health">HEALTH</label><progress id="health" max="100" value="100"></progress><span>♥</span></div>
+    <div><label for="nitro">NITRO</label><progress id="nitro" max="100" value="55"></progress><span>ϟ</span></div>
+  </div>
+  <div class="scoring"><div id="drift" hidden>DRIFT <strong>x1</strong></div><div id="alert"></div><span>SCORE</span><strong id="score">000000</strong></div>
+  <div id="countdown" aria-live="polite"></div>
+</div>
+<div class="utilities">
+  <button id="mute" aria-pressed="false" aria-label="Mute sound" title="Mute sound">♪</button>
+  <button id="fullscreen" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
+  <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden>Ⅱ</button>
+</div>
+<div id="touch" hidden aria-label="Touch controls">
+  <div><button data-key="ArrowLeft" aria-label="Steer left">◀</button><button data-key="ArrowRight" aria-label="Steer right">▶</button></div>
+  <div><button data-key="ArrowDown">Brake</button><button data-key="ShiftLeft">Drift</button><button data-key="Space">Nitro</button></div>
+</div>
+<section id="title" class="overlay">
+  <div class="title-card">
+    <p class="eyebrow">MIDNIGHT CIRCUIT</p>
+    <h1><span>Slope:</span><em>Overdrive</em></h1>
+    <p class="tagline">Three rivals. Wet asphalt. One run to the line.</p>
+    <button class="primary" id="garage">Enter garage <span>↗</span></button>
+    <p class="hint" id="title-best"></p>
+  </div>
+</section>
+<section id="select" class="overlay" hidden>
+  <div class="panel">
+    <header><p class="eyebrow">MIDNIGHT CIRCUIT</p><h2>Race setup</h2></header>
+    <fieldset><legend>Choose your car</legend><div id="cars" class="choices"></div></fieldset>
+    <fieldset><legend>Choose your track</legend><div id="tracks" class="choices"></div></fieldset>
+    <p class="hint">Auto-throttle · A / D or ← / → steer · S / ↓ brake · W / ↑ accelerate · Shift drift · Space nitro</p>
+    <footer><button data-action="title">Back</button><button class="primary" id="start">Start race ↗</button></footer>
+  </div>
+</section>
+<section id="paused" class="overlay" hidden>
+  <div class="panel compact"><h2>Paused</h2><footer><button data-action="select">Garage</button><button class="primary" id="resume">Resume</button></footer></div>
+</section>
+<section id="results" class="overlay" hidden>
+  <div class="panel compact">
+    <p class="eyebrow" id="result-track"></p><h2 id="result-title"></h2>
+    <p id="result-record"></p><dl id="result-stats"></dl>
+    <footer><button data-action="select">Garage</button><button class="primary" id="retry">Race again ↗</button></footer>
+  </div>
+</section>
+</main>
+</body>
+</html>

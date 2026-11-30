@@ -34,14 +34,14 @@ export function CommandHome({
             SLOPE<span>OVERDRIVE</span>
           </div>
           <p>
-            Own the racing line.
+            Race the Midnight Circuit.
             <br />
-            Every slope is a new way forward.
+            Three rivals. Three rain-soaked tracks.
           </p>
           <div className="hero-meta">
             <span>STREET RACING</span>
             <i />
-            LINEAR EQUATIONS
+            {featured.skill.toUpperCase()}
           </div>
           <div className="hero-buttons">
             <Primary onClick={() => play(featured)}>Jump back in</Primary>
@@ -51,7 +51,7 @@ export function CommandHome({
           </div>
         </div>
         <div className="hero-bottom">
-          <span>ORIGINAL CONCEPT TITLE</span>
+          <span>MIDNIGHT CIRCUIT</span>
           <div>
             {[0, 1, 2].map((n) => (
               <button
