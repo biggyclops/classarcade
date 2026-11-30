@@ -13,6 +13,24 @@
 #answer{width:min(100%,150px)}
 select{font:inherit;border-radius:9px;padding:9px;background:#101b2e;color:#fff;border:1px solid #658197}
 main.playing{max-width:none;height:100dvh;padding:8px 14px;display:flex;flex-direction:column;overflow:hidden}main.playing header{margin-bottom:6px;align-items:center}main.playing h1{font-size:28px}main.playing header small,main.playing footer{display:none}main.playing .layout{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}main.playing .layout>section:first-child{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}main.playing canvas{flex:1;min-height:0;height:0;max-height:none;object-fit:contain}main.playing .flight{margin:3px 0}main.playing .panel{flex:none;padding:8px 12px;color:white;max-height:48dvh;overflow:auto}main.playing .panel p,main.playing .relation{margin:4px 0}main.playing .panel output{margin-top:4px;min-height:1em}main.playing .relation table{width:auto}main.playing .relation td,main.playing .relation th{padding:2px 10px}main.playing h2{font-size:18px}main.playing .panel small{color:#bff6ed}.panel{color:white}
+
+/* Readable question panel, including Chromebook fullscreen. */
+.panel{color:#fff;background:#17283e}
+.panel #prompt{font-size:clamp(20px,2.5vw,28px);font-weight:800;line-height:1.25;color:#fff}
+.panel #relation{font-size:clamp(24px,3.2vw,36px);line-height:1.2;color:#a8ffe6;font-weight:850}
+.panel label,.panel output,.panel #hintText{font-size:18px;line-height:1.3}
+.panel button,.panel input,.panel select{font-size:20px;min-height:44px;font-weight:750}
+.panel #answer{width: min(100%,180px)}
+main.playing .panel{max-height:55dvh;flex-shrink:0;padding:10px 16px;overflow:auto}
+main.playing .panel #problem:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-items:center}
+main.playing #relation{grid-column:1;grid-row:1}
+main.playing #prompt{grid-column:1;grid-row:2}
+main.playing #answerForm{grid-column:2;grid-row:1 / span 2}
+main.playing #hintText{grid-column:1 / -1}
+main.playing .panel h2{font-size:20px;color:white}
+main.playing .panel output:empty{display:none}
+@media(max-width:650px){main.playing .panel #problem:not([hidden]){display:block}main.playing .panel{max-height:60dvh}.panel #prompt{font-size:20px}.panel #relation{font-size:25px}}
+
 </style>
 </head>
 <body>
