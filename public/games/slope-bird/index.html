@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slope Bird</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101b2e;color:#f5fbff;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:clamp(14px,3vw,34px)}header{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:20px}h1{font-size:clamp(34px,6vw,68px);line-height:.93;margin:4px 0 0;letter-spacing:-.055em}h1 span{color:#6ff2ce}small{color:#a9c8d9;font-weight:750;text-transform:uppercase;letter-spacing:.12em}.meters{display:flex;gap:8px;flex-wrap:wrap;justify-content:end}.pill{border:1px solid #446075;border-radius:40px;padding:6px 12px;font-weight:700;white-space:nowrap}.layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(240px,1fr);gap:14px;align-items:start}canvas{display:block;width:100%;height:auto;border:1px solid #446075;border-radius:18px;touch-action:manipulation}.panel{border:1px solid #446075;border-radius:18px;background:#17283e;padding:18px}.panel p{margin:8px 0 14px}h2{font-size:22px;margin:4px 0}.equation{font-size:clamp(23px,4vw,32px);font-weight:800;color:#6ff2ce;letter-spacing:-.045em}.actions{display:flex;gap:8px;flex-wrap:wrap}button,input{font:inherit;border-radius:9px;padding:9px 12px}button{border:1px solid #658197;background:#253e55;color:#fff;font-weight:750;cursor:pointer}button.primary{background:#6ff2ce;color:#102c31;border-color:#6ff2ce}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #ffe383;outline-offset:3px}input{width:85px;background:#101b2e;color:white;border:1px solid #658197}label{display:block;margin-bottom:6px;font-weight:750}output{display:block;min-height:3em;margin-top:12px;color:#fff3bf}#hintText{color:#b5e4f4}.flight{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:10px 0}.flight span{color:#bfd5e5;font-size:.9em}footer{color:#b4cadd;margin-top:14px;font-size:.9em}[hidden]{display:none!important}@media(max-width:730px){.layout{grid-template-columns:1fr}header{align-items:start}.panel{padding:14px}}
+*{box-sizing:border-box}body{margin:0;background:#e8f6fa;color:#23394b;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:clamp(14px,3vw,34px)}header{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:20px}h1{font-size:clamp(34px,6vw,68px);line-height:.93;margin:4px 0 0;letter-spacing:-.055em}h1 span{color:#376b21}small{color:#376b21;font-weight:750;text-transform:uppercase;letter-spacing:.12em}.meters{display:flex;gap:8px;flex-wrap:wrap;justify-content:end}.pill{border:1px solid #446075;border-radius:40px;padding:6px 12px;font-weight:700;white-space:nowrap}.layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(240px,1fr);gap:14px;align-items:start}canvas{display:block;width:100%;height:auto;border:1px solid #446075;border-radius:18px;touch-action:manipulation}.panel{border:1px solid #446075;border-radius:18px;background:#17283e;padding:18px}.panel p{margin:8px 0 14px}h2{font-size:22px;margin:4px 0}.equation{font-size:clamp(23px,4vw,32px);font-weight:800;color:#6ff2ce;letter-spacing:-.045em}.actions{display:flex;gap:8px;flex-wrap:wrap}button,input{font:inherit;border-radius:9px;padding:9px 12px}button{border:1px solid #658197;background:#253e55;color:#fff;font-weight:750;cursor:pointer}button.primary{background:#6ff2ce;color:#102c31;border-color:#6ff2ce}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #ffe383;outline-offset:3px}input{width:85px;background:#101b2e;color:white;border:1px solid #658197}label{display:block;margin-bottom:6px;font-weight:750}output{display:block;min-height:3em;margin-top:12px;color:#fff3bf}#hintText{color:#b5e4f4}.flight{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:10px 0}.flight span{color:#365365;font-size:.9em}footer{color:#365365;margin-top:14px;font-size:.9em}[hidden]{display:none!important}@media(max-width:730px){.layout{grid-template-columns:1fr}header{align-items:start}.panel{padding:14px}}
 
 .relation{margin:12px 0;color:#bff6ed;font-weight:750}
 .relation table{border-collapse:collapse;width:100%;text-align:center}
@@ -45,11 +45,11 @@ select{font:inherit;border-radius:9px;padding:9px;background:#101b2e;color:#fff;
 const get = id => document.getElementById(id);
 const canvas = get('course');
 const ctx = canvas.getContext('2d');
-const colors = { mint:'#6ff2ce', gold:'#ffe383', ice:'#c6eaf2' };
+const colors = { mint:'#376b21', gold:'#ffe383', ice:'#23394b' };
 const flightDuration = 20;
 const flightTime = get('flightTime');
 let gate, phase, question, gapHalfHeight, birdX, birdY, velocity, step, clock, previous;
-let flightRemaining, wallCleared, obstacles=[], clearedWalls=0, scroll=0;
+let flightRemaining, wallCleared, obstacles=[], clearedWalls=0, scroll=0, runWalls=0, bestWalls=0; try{bestWalls=Number(localStorage.getItem('slope-bird-wall-best'))||0}catch{}
 const wingsUp = new Image();
 wingsUp.src = 'kingfisher-up.webp';
 const wingsDown = new Image();
@@ -152,7 +152,7 @@ function showRelation(){
 function setMessage(text){get('message').textContent=text}
 function meters(){
   get('score').textContent = gate+' / '+total+' gates';
-  get('best').textContent = 'Best '+best;
+  get('best').textContent = 'Best '+best+' gates · '+bestWalls+' walls';
 }
 function setupGate(){
   question = challenges[gate];
@@ -161,6 +161,7 @@ function setupGate(){
   flightTime.hidden=true;
   birdX=0;
   birdY=0;
+  scroll=0;
   get('gate').textContent='Gate '+(gate+1)+' / '+total;
   get('heading').textContent='Solve the gate';
   showRelation();
@@ -182,7 +183,7 @@ function setupGate(){
 }
 function newRun(focus=true){
   challenges=makeGates();
-  gate=0;
+  gate=0; runWalls=0;
   setupGate();
   if(focus)answerControl().focus();
 }
@@ -204,14 +205,14 @@ get('answerForm').addEventListener('submit',event=>{
   const feedback=isChoice() ? (relationIsFunction(pairs)
     ? 'Each input has exactly one output. '
     : 'One input has two different outputs. ') : 'Correct. ';
-  setMessage(feedback+'Launch for 20 seconds of flight. Start at y = '+shown(y)+' and fly through successive walls.');
+  setMessage(feedback+'Launch for 20 seconds of flight. Fly through successive walls.');
   get('launch').focus();
 });
 get('hint').onclick=()=>{
   get('hintText').textContent=hints[question.kind];
   get('hintText').hidden=false;
 };
-get('restart').onclick=newRun;
+get('restart').onclick=()=>newRun();
 get('launch').onclick=()=>{
   if(phase!=='ready') return;
   phase='fly';
@@ -220,28 +221,28 @@ get('launch').onclick=()=>{
   wallCleared=false;
   clearedWalls=0;
   scroll=0;
-  obstacles=[{x:question.x,y:question.y,half:opening(),passed:false}];
+  obstacles=[{x:3.2,y:Math.max(-3,Math.min(3,question.y)),half:3.1,passed:false}];
   fillWalls();
   flightTime.textContent=flightDuration+'s';
   flightTime.hidden=false;
   downstrokeUntil=0;
   birdX=0;
-  birdY=question.y;
+  birdY=obstacles[0].y;
   velocity=0;
-  step=Math.max(1.8,Math.min(2.6,(question.x+.72)/2.65));
+  step=150/77+Math.min(.9,gate*.055);
   get('launch').hidden=true;
   get('flap').disabled=false;
   get('flap').focus();
   get('heading').textContent='Fly through';
-  setMessage('Aim for y = '+shown(question.y)+'.');
+  setMessage('Tap or press Space to fly through the green pipes.');
 };
 function flap(){
   if(phase!=='fly') return;
-  velocity=3.5;
+  velocity=350/28;
   downstrokeUntil=clock+.14;
 }
 get('flap').onclick=flap;
-canvas.addEventListener('pointerdown',flap);
+canvas.addEventListener('pointerdown',()=>{if(phase==='ready')get('launch').click();else flap();});
 window.addEventListener('keydown',event=>{
   if(phase==='fly' && (event.code==='Space'||event.code==='ArrowUp')){
     event.preventDefault();
@@ -252,8 +253,8 @@ window.addEventListener('keydown',event=>{
 function fillWalls(){
   while(obstacles[obstacles.length-1].x < scroll+12){
     const last=obstacles[obstacles.length-1];
-    const y=Math.max(-4.5,Math.min(4.5,last.y+(Math.random()*2-1)*2.2));
-    obstacles.push({x:last.x+3.2,y,half:Math.max(1.35,2.15-gate*.025-clearedWalls*.035),passed:false});
+    const y=Math.max(-3.2,Math.min(3.2,last.y+(Math.random()*2-1)*3.0));
+    obstacles.push({x:last.x+260/77,y,half:Math.max(2.05,3.125-gate*.045-clearedWalls*.025),passed:false});
   }
 }
 function retryFlight(){
@@ -263,16 +264,16 @@ function retryFlight(){
   get('flap').disabled=true;
   get('launch').hidden=false;
   get('launch').textContent='Retry flight';
-  get('heading').textContent='Try the flight again';
+  get('heading').textContent='Try the flight again'; runWalls-=clearedWalls; clearedWalls=0;
   setMessage('Your answer is still correct. Flap sooner and aim for the next opening.');
   get('launch').focus();
 }
 function update(dt, elapsed){
   if(phase!=='fly') return;
   scroll+=step*dt*(1+Math.min(.25,clearedWalls*.025));
-  velocity-=6.8*dt;
+  velocity-=1200/28*dt;
   birdY+=velocity*dt;
-  if(Math.abs(birdY)>6.8){retryFlight();return;}
+  if(birdY>7.6 || birdY< -7.1){retryFlight();return;}
   for(const obstacle of obstacles){
     const distance=scroll-obstacle.x;
     if(distance>-.29 && distance<.77 && Math.abs(birdY-obstacle.y)>obstacle.half-.45){
@@ -281,7 +282,7 @@ function update(dt, elapsed){
     if(!obstacle.passed && distance>=.77){
       obstacle.passed=true;
       wallCleared=true;
-      clearedWalls++;
+      clearedWalls++; runWalls++; if(runWalls>bestWalls){bestWalls=runWalls;try{localStorage.setItem('slope-bird-wall-best',String(bestWalls))}catch{} meters();}
       get('heading').textContent='Walls cleared: '+clearedWalls;
       setMessage('Keep flying! Aim for the next opening.');
     }
@@ -318,81 +319,39 @@ function line(x,y,xx,yy,color,width=1){
   ctx.strokeStyle=color;ctx.lineWidth=width;
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(xx,yy);ctx.stroke();
 }
-function label(text,x,y,color=colors.ice,size=15){
+function label(text,x,y,color='#23394b',size=15){
   ctx.fillStyle=color;ctx.font='700 '+size+'px system-ui';ctx.fillText(text,x,y);
 }
 function background(){
-  const sky=ctx.createLinearGradient(0,0,0,470);
-  sky.addColorStop(0,'#101c3a');sky.addColorStop(.7,'#24536b');sky.addColorStop(1,'#477982');
-  ctx.fillStyle=sky;ctx.fillRect(0,0,780,470);
-  const drift=phase==='fly' ? (scroll*25)%780 : 0;
-  for(let i=0;i<52;i++){
-    const x=(i*193+31-drift+780)%780;
-    const y=(i*71+11)%290;
-    ctx.globalAlpha=.23+.25*(1+Math.sin(clock*1.1+i))/2;
-    ctx.fillStyle='#b8f7f5';ctx.fillRect(x,y,2,2);
-  }
-  ctx.globalAlpha=1;
-  for(let layer=0;layer<2;layer++){
-    ctx.fillStyle=layer?'#193c52':'#30647a';
-    ctx.beginPath();ctx.moveTo(0,470);
-    for(let x=0;x<=820;x+=20){
-      const h=layer?413:368;
-      ctx.lineTo(x,h+20*Math.sin(x*.012+layer)+18*Math.cos(x*.019+layer));
-    }
-    ctx.lineTo(780,470);ctx.fill();
-  }
+ ctx.fillStyle='#83cddd';ctx.fillRect(0,0,780,470);
+ for(let i=0;i<7;i++){const x=((i*139+40-scroll*18)%900+900)%900-60,y=45+i%3*36;ctx.fillStyle='#e3f5f7';ctx.beginPath();ctx.ellipse(x,y,42,18,0,0,Math.PI*2);ctx.ellipse(x+23,y-9,29,22,0,0,Math.PI*2);ctx.fill();}
+ for(let i=0;i<8;i++){const x=((i*120-scroll*32)%960+960)%960-90;ctx.fillStyle='#a5cf88';ctx.beginPath();ctx.ellipse(x,425,95,65,0,Math.PI,Math.PI*2);ctx.fill();}
+ ctx.fillStyle='#d9c78b';ctx.fillRect(0,443,780,27);ctx.fillStyle='#77b832';ctx.fillRect(0,437,780,8);
+ ctx.fillStyle='#a99b63';for(let i=0;i<24;i++){const x=((i*34-scroll*77)%816+816)%816;ctx.fillRect(x,452,19,3);}
 }
 function grid(){
   for(let y=-7;y<=7;y++){
-    line(47,sy(y),757,sy(y),y===0?'#a9d3df':'#557d91',y===0?2:1);
+    line(47,sy(y),757,sy(y),y===0?'#365365':'#6ca5b5',y===0?2:1);
     label(shown(y),20,sy(y)+5);
   }
   for(let x=0;x<=8;x++){
-    line(sx(x),35,sx(x),427,x===0?'#a9d3df':'#557d91',x===0?2:1);
+    line(sx(x),35,sx(x),427,x===0?'#365365':'#6ca5b5',x===0?2:1);
     label(x,sx(x)-4,448);
   }
   label('y',20,23,colors.mint,17);
   label('x',753,448,colors.mint,17);
 }
 function wall(obstacle=null){
-  const x=sx(obstacle?obstacle.x-scroll:question.x);
-  const y=obstacle?obstacle.y:question.y;
-  const half=obstacle?obstacle.half:opening();
-  const top=sy(y+half), bottom=sy(y-half);
-  const unlocked=phase!=='solve';
-  const metal=ctx.createLinearGradient(x,0,x+37,0);
-  metal.addColorStop(0,'#0f2039');metal.addColorStop(.42,'#416379');metal.addColorStop(1,'#1a334e');
-  ctx.fillStyle=metal;
-  ctx.fillRect(x,34,37,unlocked?top-34:393);
-  if(unlocked) ctx.fillRect(x,bottom,37,427-bottom);
-  ctx.fillStyle=unlocked?colors.mint:colors.gold;
-  if(unlocked){
-    ctx.fillRect(x-3,top-5,43,5);ctx.fillRect(x-3,bottom,43,5);
-    if(!obstacle){
-      ctx.setLineDash([6,6]);
-      line(49,sy(question.y),750,sy(question.y),'#7af3cd',1.5);
-      ctx.setLineDash([]);
-      label('y = '+shown(question.y),x+47,sy(question.y)-9,colors.mint,17);
-    }
-  }else{
-    ctx.fillRect(x,34,4,393);
-  }
-  if(!obstacle) label('x = '+question.x,x-4,25,colors.gold,16);
+ const x=sx(obstacle?obstacle.x-scroll:question.x), y=obstacle?obstacle.y:question.y, half=obstacle?obstacle.half:opening();
+ const top=sy(y+half),bottom=sy(y-half);
+ function pipe(px,py,pw,ph){if(ph<=0)return;const grad=ctx.createLinearGradient(px,0,px+pw,0);grad.addColorStop(0,'#9bd84b');grad.addColorStop(.45,'#72b62d');grad.addColorStop(1,'#4b9224');ctx.fillStyle=grad;ctx.strokeStyle='#376b21';ctx.lineWidth=2;ctx.fillRect(px,py,pw,ph);ctx.strokeRect(px,py,pw,ph);}
+ if(phase==='solve'){if(!['graph','vertical'].includes(question.kind)){ctx.globalAlpha=.4;pipe(x,35,37,390);ctx.globalAlpha=1;}label('x = '+question.x,x-4,25,'#23394b',16);return;}
+ pipe(x,0,37,top);pipe(x-4,top-15,45,15);pipe(x,bottom,37,437-bottom);pipe(x-4,bottom,45,15);
 }
 function drawBird(){
-  ctx.save();
-  ctx.translate(sx(birdX),sy(birdY));
-  if(phase==='fly')ctx.rotate(-velocity*.055);
-  const downstroke = phase==='fly' && clock<downstrokeUntil;
-  const sprite = downstroke && wingsDown.naturalWidth ? wingsDown : wingsUp;
-  if(sprite.naturalWidth){
-    ctx.drawImage(sprite,-25,-22,50,42.5);
-  }else{
-    ctx.fillStyle=colors.mint;
-    ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fill();
-  }
-  ctx.restore();
+ ctx.save();ctx.translate(sx(birdX),sy(birdY));if(phase==='fly')ctx.rotate(Math.max(-.4,Math.min(.85,-velocity*.045)));
+ function oval(x,y,rx,ry,fill,stroke){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}}
+ oval(0,0,17,13,'#ffda41','#76551c');oval(-8,clock<downstrokeUntil?5:-2,9,6,'#ffeaa0','#76551c');oval(8,-5,6,6,'white','#76551c');oval(10,-5,2.5,3,'#222');ctx.fillStyle='#ed8832';ctx.beginPath();ctx.moveTo(14,1);ctx.lineTo(24,5);ctx.lineTo(14,9);ctx.closePath();ctx.fill();ctx.restore();
 }
 function frame(now){
   const elapsed=(now-(previous??now))/1000;
@@ -400,7 +359,7 @@ function frame(now){
   previous=now;
   clock+=dt;
   if(!document.hidden) update(dt,elapsed);
-  background();grid();
+  background();if(phase==='solve')grid();
   if(phase==='solve' || phase==='ready') wall();
   if(phase==='fly') for(const obstacle of obstacles){
     const x=obstacle.x-scroll;
@@ -414,6 +373,7 @@ function frame(now){
     }
   }
   drawBird();
+  if(phase==='fly'){label(''+clearedWalls,375,42,'#23394b',32);label('NEXT GATE: '+Math.max(0,Math.ceil(flightRemaining))+'s',15,24,'#23394b',16);}
   requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{previous=undefined});
