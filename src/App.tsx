@@ -484,7 +484,13 @@ export default function App() {
                               <a className="primary" href={import.meta.env.BASE_URL + "math/block-a/distance.html"} target="_blank" rel="noopener noreferrer">Distance on a Coordinate Grid <ArrowUpRight size={16}/></a>
                               <p>December 2, 2026 · Interactive practice · Save PDF</p>
                             </div>
-                          ) : <p>Worksheets coming soon.</p>}</div>
+                          ) : (
+                            <div style={{display:"grid",gap:12,marginTop:12}}>
+                              <a className="primary" href={import.meta.env.BASE_URL + "math/algebra-1b/scatterplots.html"} target="_blank" rel="noopener noreferrer">3.3 Scatterplots (#2) <ArrowUpRight size={16}/></a>
+                              <a className="primary" href={import.meta.env.BASE_URL + "math/algebra-1b/linear-equations.html"} target="_blank" rel="noopener noreferrer">Unit 3: Writing &amp; Solving Linear Equations <ArrowUpRight size={16}/></a>
+                              <p>December 2, 2026 · Interactive practice</p>
+                            </div>
+                          )}</div>
                         </div>
                       ))}
                     </div>
