@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algebra 1B • Unit 3: Writing & Solving Linear Equations</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --accent: #2563eb;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --ok-bg: #dcfce7;
+    --ok-text: #166534;
+    --err-bg: #fee2e2;
+    --err-text: #991b1b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    background: var(--primary);
+    color: #ffffff;
+    padding: 18px 24px;
+    border-bottom: 4px solid var(--accent);
+  }
+  header h1 {
+    margin: 0 0 4px 0;
+    font-size: 1.5rem;
+  }
+  header p {
+    margin: 0;
+    color: #dbeafe;
+    font-size: 0.95rem;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 20px auto 48px auto;
+    padding: 0 16px;
+  }
+  .student-bar, .section-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .student-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .student-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .field-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.92rem;
+    font-weight: bold;
+  }
+  input[type="text"], select, textarea {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 0.92rem;
+    padding: 6px 9px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    color: var(--text);
+    background: #ffffff;
+  }
+  textarea {
+    width: 100%;
+    min-height: 60px;
+    resize: vertical;
+  }
+  .example-box {
+    background: #eff6ff;
+    border-left: 4px solid var(--accent);
+    padding: 12px 14px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    font-size: 0.93rem;
+  }
+  h2 {
+    margin: 0 0 8px 0;
+    color: var(--primary);
+    font-size: 1.2rem;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 6px;
+  }
+  .part-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+    align-items: start;
+    margin-top: 12px;
+  }
+  @media (max-width: 860px) {
+    .part-grid { grid-template-columns: 1fr; }
+  }
+  .canvas-wrap {
+    text-align: center;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  canvas {
+    background: #ffffff;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    cursor: crosshair;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  .point-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .pt-btn {
+    border: 2px solid var(--primary);
+    background: #ffffff;
+    color: var(--primary);
+    font-weight: bold;
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 0.86rem;
+  }
+  .pt-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .pt-btn.line2 {
+    border-color: #0f766e;
+    color: #0f766e;
+  }
+  .pt-btn.line2.active {
+    background: #0f766e;
+    color: #ffffff;
+  }
+  .hint-text {
+    font-size: 0.83rem;
+    color: var(--muted);
+    margin: 6px 0 0 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  th {
+    background: var(--primary);
+    color: #ffffff;
+    text-align: left;
+    padding: 8px;
+  }
+  td {
+    border: 1px solid var(--border);
+    padding: 8px;
+  }
+  tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: bold;
+  }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+  .badge-err { background: var(--err-bg); color: var(--err-text); }
+  .badge-wait { background: #e2e8f0; color: #334155; }
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 16px;
+    font-size: 0.94rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-pdf {
+    background: #0f766e;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 16px;
+    font-size: 0.94rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-pdf:hover { background: #115e59; }
+  .btn-new {
+    background: #7c3aed;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 16px;
+    font-size: 0.94rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-new:hover { background: #6d28d9; }
+  .btn-secondary {
+    background: #e2e8f0;
+    color: var(--text);
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 9px 13px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .score-banner {
+    background: #f0fdf4;
+    border: 2px solid #86efac;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    display: none;
+    font-size: 0.96rem;
+  }
+  .q-block {
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .q-block:last-child { border-bottom: none; }
+  .version-pill {
+    background: #e0e7ff;
+    color: #1e3a8a;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+  }
+  .eq-pill {
+    display: inline-block;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-weight: bold;
+    color: var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Algebra 1B &bull; Unit 3: Writing &amp; Solving Linear Equations</h1>
+  <p>Covers 3.1 Slope-Intercept Form, 3.2 Parallel &amp; Perpendicular Lines, 3.3 Scatterplots &amp; Line of Fit, and 3.4 Solving Systems by Graphing &mdash; with randomized problems, auto-grading, and direct PDF export.</p>
+</header>
+
+<div class="container">
+  <div class="student-bar">
+    <div class="student-fields">
+      <div class="field-group"><label for="stName">Name:</label><input id="stName" type="text" placeholder="Full Name" style="width:185px;"></div>
+      <div class="field-group"><label for="stPeriod">Period:</label><input id="stPeriod" type="text" placeholder="e.g. 3" style="width:65px;"></div>
+      <div class="field-group"><label for="stDate">Date:</label><input id="stDate" type="text" placeholder="MM/DD/YYYY" style="width:110px;"></div>
+      <span class="version-pill" id="problemSetTag">Set #—</span>
+    </div>
+    <div class="action-bar">
+      <button type="button" class="btn-new" onclick="generateNewProblemSet()">New Random Problems</button>
+      <button type="button" class="btn-primary" onclick="gradeAll()">Check &amp; Auto-Grade</button>
+      <button type="button" class="btn-pdf" onclick="downloadPdfDirectly()">Save PDF</button>
+      <button type="button" class="btn-secondary" onclick="resetCurrentAnswers()">Clear Work</button>
+    </div>
+  </div>
+
+  <div class="example-box">
+    <strong>Unit 3 Quick Formulas:</strong>
+    Slope-Intercept Form: <strong><em>y = mx + b</em></strong> &nbsp;|&nbsp;
+    Slope between two points: <strong><em>m = (y<sub>2</sub> &minus; y<sub>1</sub>) / (x<sub>2</sub> &minus; x<sub>1</sub>)</em></strong> &nbsp;|&nbsp;
+    <strong>Parallel lines</strong> have the <em>same slope</em>; <strong>perpendicular lines</strong> have <em>opposite reciprocal slopes</em>.
+  </div>
+
+  <div id="scoreBanner" class="score-banner"></div>
+
+  <!-- PART 1: 3.1 & 3.2 -->
+  <div class="section-card">
+    <h2>Part 1 &bull; 3.1 &amp; 3.2 Writing Equations in Slope-Intercept Form (<em>y = mx + b</em>)</h2>
+    <p style="margin:0 0 10px 0; font-size:0.93rem;">Find the slope (<em>m</em>), <em>y</em>-intercept (<em>b</em>), and equation in <strong><em>y = mx + b</em></strong> form for each prompt. Enter slopes as integers or simplified fractions (e.g., <code>2</code>, <code>-3</code>, <code>1/2</code>, <code>-2/3</code>).</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36%;">Given Information</th>
+          <th style="width:14%;">Slope (<em>m</em>)</th>
+          <th style="width:14%;"><em>y</em>-int (<em>b</em>)</th>
+          <th style="width:22%;">Equation (<em>y = mx + b</em>)</th>
+          <th style="width:14%;">Status</th>
+        </tr>
+      </thead>
+      <tbody id="part1Body"></tbody>
+    </table>
+  </div>
+
+  <!-- PART 2: 3.3 Scatterplots & Line of Fit -->
+  <div class="section-card">
+    <h2>Part 2 &bull; 3.3 Scatterplots &amp; Line of Best Fit</h2>
+    <p id="part2Prompt" style="margin:0 0 8px 0; font-size:0.93rem;"></p>
+    <div class="part-grid">
+      <div class="canvas-wrap">
+        <canvas id="gridScatter" width="350" height="350"></canvas>
+        <p class="hint-text">Click two grid intersections on the scatterplot to draw your Line of Fit.</p>
+        <button type="button" class="btn-secondary" style="margin-top:6px; padding:5px 10px; font-size:0.82rem;" onclick="clearScatterLine()">Reset Line of Fit</button>
+      </div>
+      <div>
+        <div class="q-block">
+          <strong>1. Correlation Type:</strong><br>
+          <div style="margin-top:6px;">
+            <select id="p2Corr" style="width:230px;">
+              <option value="">-- Select correlation --</option>
+              <option value="Positive correlation">Positive correlation</option>
+              <option value="Negative correlation">Negative correlation</option>
+              <option value="No correlation">No correlation</option>
+            </select>
+            <span id="p2CorrBadge" style="margin-left:8px;"></span>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <span id="p2FitPrompt"></span><br>
+          <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <label>Slope (<em>m</em>): <input id="p2Slope" type="text" style="width:70px;" placeholder="m"></label>
+            <label><em>y</em>-intercept (<em>b</em>): <input id="p2Yint" type="text" style="width:70px;" placeholder="b"></label>
+            <label>Equation: <input id="p2Eq" type="text" style="width:130px;" placeholder="y = mx + b"></label>
+            <span id="p2EqBadge"></span>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <span id="p2PredictPrompt"></span><br>
+          <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <label>Predicted <em>y</em>-value: <input id="p2PredVal" type="text" style="width:85px;" placeholder="#"></label>
+            <span id="p2PredBadge"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PART 3: 3.4 Solving Systems of Equations by Graphing -->
+  <div class="section-card">
+    <h2>Part 3 &bull; 3.4 Solving Systems of Equations by Graphing</h2>
+    <p id="part3Prompt" style="margin:0 0 8px 0; font-size:0.93rem;"></p>
+    <div class="part-grid">
+      <div class="canvas-wrap">
+        <div class="point-toolbar">
+          <button type="button" id="btnLine1" class="pt-btn active" onclick="selectSystemLine(1)">Graph Line 1 (2 pts)</button>
+          <button type="button" id="btnLine2" class="pt-btn line2" onclick="selectSystemLine(2)">Graph Line 2 (2 pts)</button>
+        </div>
+        <canvas id="gridSystem" width="350" height="350"></canvas>
+        <p class="hint-text">Select Line 1 and click 2 points on that line, then select Line 2 and click 2 points on that line.</p>
+        <button type="button" class="btn-secondary" style="margin-top:6px; padding:5px 10px; font-size:0.82rem;" onclick="clearSystemLines()">Reset Both Lines</button>
+      </div>
+      <div>
+        <div class="q-block">
+          <strong>1. System Equations to Graph:</strong>
+          <div id="sysEqDisplay" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:12px;"></div>
+          <div id="sysLineStatus" style="margin-top:8px; font-size:0.88rem; color:var(--muted);"></div>
+        </div>
+
+        <div class="q-block">
+          <strong>2. Solution to the System (Intersection Point):</strong><br>
+          <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <label>Ordered pair: <input id="sysSolPair" type="text" style="width:105px;" placeholder="(x, y)"></label>
+            <span id="sysSolBadge"></span>
+            <label>Number of solutions:
+              <select id="sysSolType">
+                <option value="">-- Select --</option>
+                <option value="One solution">One solution</option>
+                <option value="No solution">No solution (parallel)</option>
+                <option value="Infinitely many solutions">Infinitely many solutions</option>
+              </select>
+            </label>
+            <span id="sysTypeBadge"></span>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <label for="sysExplain"><strong>3. Check Your Solution:</strong> Substitute your intersection point <em>(x, y)</em> into <strong>both</strong> equations to explain how you know it is the solution.</label>
+          <textarea id="sysExplain" style="margin-top:6px;" placeholder="Show substitution into Line 1 and Line 2..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MIN = -6, MAX = 6;
+
+let problemData = {
+  setCode: "",
+  part1: [],
+  part2: {
+    points: [],
+    pA: { x: 1, y: 2 },
+    pB: { x: 5, y: 6 },
+    m: 1,
+    b: 1,
+    corr: "Positive correlation",
+    predX: 6,
+    predY: 7
+  },
+  part3: {
+    m1: 1, b1: -2,
+    m2: -1, b2: 4,
+    solX: 3, solY: 1
+  }
+};
+
+let scatterPts = [];
+let activeSysLine = 1;
+let sysLine1Pts = [];
+let sysLine2Pts = [];
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function randChoice(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function parseNumberOrFrac(str) {
+  if (!str) return NaN;
+  const s = str.trim().replace(/\s+/g, "");
+  if (!s) return NaN;
+  if (s.includes("/")) {
+    const parts = s.split("/");
+    if (parts.length !== 2) return NaN;
+    const n = Number(parts[0]);
+    const d = Number(parts[1]);
+    if (Number.isNaN(n) || Number.isNaN(d) || d === 0) return NaN;
+    return n / d;
+  }
+  return Number(s);
+}
+
+function formatLinearEq(mVal, bVal, mStrOverride = null) {
+  let mPart = "";
+  if (mStrOverride !== null) {
+    if (mStrOverride === "1") mPart = "x";
+    else if (mStrOverride === "-1") mPart = "-x";
+    else mPart = `${mStrOverride}x`;
+  } else {
+    if (mVal === 1) mPart = "x";
+    else if (mVal === -1) mPart = "-x";
+    else mPart = `${mVal}x`;
+  }
+  if (bVal === 0) return `y = ${mPart}`;
+  if (bVal > 0) return `y = ${mPart} + ${bVal}`;
+  return `y = ${mPart} - ${Math.abs(bVal)}`;
+}
+
+function normalizeEqInput(raw) {
+  if (!raw) return null;
+  let s = raw.toLowerCase().replace(/\s+/g, "").replace(/−/g, "-");
+  if (!s.startsWith("y=")) return null;
+  let rhs = s.slice(2);
+  if (!rhs.includes("x")) return null;
+  const xIdx = rhs.indexOf("x");
+  let mStr = rhs.slice(0, xIdx);
+  let bStr = rhs.slice(xIdx + 1);
+
+  let mVal;
+  if (mStr === "" || mStr === "+") mVal = 1;
+  else if (mStr === "-") mVal = -1;
+  else mVal = parseNumberOrFrac(mStr);
+
+  let bVal;
+  if (bStr === "") bVal = 0;
+  else bVal = parseNumberOrFrac(bStr);
+
+  if (Number.isNaN(mVal) || Number.isNaN(bVal)) return null;
+  return { m: mVal, b: bVal };
+}
+
+function generateNewProblemSet() {
+  const m1 = randChoice([-3, -2, -1, 1, 2, 3]);
+  const x1 = randChoice([-3, -2, -1, 1, 2, 3]);
+  const b1 = randInt(-5, 5);
+  const y1 = m1 * x1 + b1;
+
+  const m2 = randChoice([-3, -2, -1, 1, 2, 3]);
+  const b2 = randInt(-5, 5);
+  const ax = randInt(-3, 0);
+  const bx = randInt(1, 4);
+  const ay = m2 * ax + b2;
+  const by = m2 * bx + b2;
+
+  const m3 = randChoice([-2, -1, 1, 2, 3]);
+  const c3 = randInt(-5, 5);
+  const px3 = randChoice([-2, -1, 1, 2]);
+  const b3 = randInt(-5, 5);
+  const py3 = m3 * px3 + b3;
+  const refEq3 = formatLinearEq(m3, c3);
+
+  const perpPairs = [
+    { origM: 2, origStr: "2", perpM: -0.5, perpStr: "-1/2", stepX: 2 },
+    { origM: -2, origStr: "-2", perpM: 0.5, perpStr: "1/2", stepX: 2 },
+    { origM: 0.5, origStr: "1/2", perpM: -2, perpStr: "-2", stepX: 1 },
+    { origM: -0.5, origStr: "-1/2", perpM: 2, perpStr: "2", stepX: 1 },
+    { origM: 3, origStr: "3", perpM: -1/3, perpStr: "-1/3", stepX: 3 },
+    { origM: -3, origStr: "-3", perpM: 1/3, perpStr: "1/3", stepX: 3 }
+  ];
+  const pChoice = randChoice(perpPairs);
+  const c4 = randInt(-4, 4);
+  const px4 = pChoice.stepX * randChoice([-1, 1]);
+  const b4 = randInt(-4, 4);
+  const py4 = Math.round(pChoice.perpM * px4 + b4);
+  const refEq4 = formatLinearEq(pChoice.origM, c4, pChoice.origStr);
+
+  problemData.part1 = [
+    {
+      id: "p1_1",
+      label: `1. (3.1) Slope <strong>m = ${m1}</strong>, passes through <strong>(${x1}, ${y1})</strong>`,
+      m: m1,
+      mDisp: String(m1),
+      b: b1,
+      eqDisp: formatLinearEq(m1, b1)
+    },
+    {
+      id: "p1_2",
+      label: `2. (3.1) Passes through <strong>(${ax}, ${ay})</strong> and <strong>(${bx}, ${by})</strong>`,
+      m: m2,
+      mDisp: String(m2),
+      b: b2,
+      eqDisp: formatLinearEq(m2, b2)
+    },
+    {
+      id: "p1_3",
+      label: `3. (3.2) <strong>Parallel</strong> to <strong>${refEq3}</strong>, passes through <strong>(${px3}, ${py3})</strong>`,
+      m: m3,
+      mDisp: String(m3),
+      b: b3,
+      eqDisp: formatLinearEq(m3, b3)
+    },
+    {
+      id: "p1_4",
+      label: `4. (3.2) <strong>Perpendicular</strong> to <strong>${refEq4}</strong>, passes through <strong>(${px4}, ${py4})</strong>`,
+      m: pChoice.perpM,
+      mDisp: pChoice.perpStr,
+      b: b4,
+      eqDisp: formatLinearEq(pChoice.perpM, b4, pChoice.perpStr)
+    }
+  ];
+
+  const tbody = document.getElementById("part1Body");
+  tbody.innerHTML = "";
+  problemData.part1.forEach(item => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${item.label}</td>
+      <td><input id="${item.id}_m" type="text" style="width:65px;" placeholder="m"></td>
+      <td><input id="${item.id}_b" type="text" style="width:65px;" placeholder="b"></td>
+      <td><input id="${item.id}_eq" type="text" style="width:135px;" placeholder="y = mx + b"></td>
+      <td id="${item.id}_status"><span class="badge badge-wait">Pending</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  let isPositive, fitM, fitB, ax2, ay2, bx2, by2, predX, predY;
+  let validP2 = false;
+  let p2Attempts = 0;
+  while (!validP2 && p2Attempts < 100) {
+    p2Attempts++;
+    isPositive = Math.random() < 0.55;
+    fitM = isPositive ? randChoice([1, 2]) : randChoice([-1, -2]);
+    fitB = isPositive ? randInt(0, 2) : randInt(8, 10);
+    ax2 = 1;
+    ay2 = fitM * ax2 + fitB;
+    bx2 = isPositive ? 4 : 3;
+    by2 = fitM * bx2 + fitB;
+    predX = isPositive ? 5 : 4;
+    predY = fitM * predX + fitB;
+    if (
+      ay2 >= 0 && ay2 <= 10 &&
+      by2 >= 0 && by2 <= 10 &&
+      predY >= 0 && predY <= 10
+    ) {
+      validP2 = true;
+    }
+  }
+
+  const scatterPoints = [];
+  const offsets = [0, 1, -1, 0, 1, -1, 0, 1];
+  for (let x = 1; x <= 7; x++) {
+    let y = fitM * x + fitB + offsets[x];
+    y = Math.max(0, Math.min(10, y));
+    scatterPoints.push({ x, y });
+  }
+
+  problemData.part2 = {
+    points: scatterPoints,
+    pA: { x: ax2, y: ay2 },
+    pB: { x: bx2, y: by2 },
+    m: fitM,
+    b: fitB,
+    corr: isPositive ? "Positive correlation" : "Negative correlation",
+    predX: predX,
+    predY: predY
+  };
+
+  document.getElementById("part2Prompt").innerHTML =
+    `Examine the scatterplot below. Draw a line of fit through <strong>(${ax2}, ${ay2})</strong> and <strong>(${bx2}, ${by2})</strong> by clicking those two points on the grid, then write its equation.`;
+  document.getElementById("p2FitPrompt").innerHTML =
+    `<strong>2. Line of Fit Equation:</strong> Using <strong>(${ax2}, ${ay2})</strong> and <strong>(${bx2}, ${by2})</strong>, write the equation in <em>y = mx + b</em> form:`;
+  document.getElementById("p2PredictPrompt").innerHTML =
+    `<strong>3. Prediction:</strong> Use your equation to predict <em>y</em> when <strong><em>x = ${predX}</em></strong>:`;
+
+  let mA, mB, bA, bB, solX, solY;
+  let validSys = false;
+  let attempts = 0;
+  while (!validSys && attempts < 100) {
+    attempts++;
+    solX = randInt(-3, 3);
+    solY = randInt(-3, 3);
+    mA = randChoice([-2, -1, 1, 2]);
+    mB = randChoice([-2, -1, 1, 2]);
+    if (mA === mB) continue;
+    bA = solY - mA * solX;
+    bB = solY - mB * solX;
+    if (Math.abs(bA) <= 5 && Math.abs(bB) <= 5) {
+      validSys = true;
+    }
+  }
+
+  problemData.part3 = {
+    m1: mA, b1: bA,
+    m2: mB, b2: bB,
+    solX: solX, solY: solY
+  };
+
+  const eq1Text = formatLinearEq(mA, bA);
+  const eq2Text = formatLinearEq(mB, bB);
+
+  document.getElementById("part3Prompt").innerHTML =
+    `Graph both linear equations on the coordinate plane below to find their point of intersection.`;
+  document.getElementById("sysEqDisplay").innerHTML = `
+    <span class="eq-pill" style="border-color:#2563eb;">Line 1 (Blue): ${eq1Text}</span>
+    <span class="eq-pill" style="border-color:#0f766e; color:#0f766e;">Line 2 (Teal): ${eq2Text}</span>
+  `;
+
+  const setNum = randInt(1000, 9999);
+  problemData.setCode = `Set #${setNum}`;
+  document.getElementById("problemSetTag").textContent = problemData.setCode;
+
+  resetCurrentAnswers();
+}
+
+function getCanvasSize(canvas, fallback) {
+  const w = canvas.width || fallback;
+  const h = canvas.height || fallback;
+  return { w, h };
+}
+
+function scatterCoordToPx(canvas, x, y) {
+  const { w, h } = getCanvasSize(canvas, 350);
+  const pad = 32;
+  const size = Math.min(w, h) - pad * 2;
+  const step = size / 10;
+  return {
+    px: pad + x * step,
+    py: pad + (10 - y) * step
+  };
+}
+
+function scatterPxToCoord(canvas, px, py) {
+  const { w, h } = getCanvasSize(canvas, 350);
+  const pad = 32;
+  const size = Math.min(w, h) - pad * 2;
+  const step = size / 10;
+  const x = Math.round((px - pad) / step);
+  const y = Math.round(10 - (py - pad) / step);
+  return {
+    x: Math.max(0, Math.min(10, x)),
+    y: Math.max(0, Math.min(10, y))
+  };
+}
+
+function drawScatterGrid() {
+  const canvas = document.getElementById("gridScatter");
+  if (!canvas) return;
+  const { w, h } = getCanvasSize(canvas, 350);
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+
+  for (let i = 0; i <= 10; i++) {
+    const v = scatterCoordToPx(canvas, i, 0);
+    const hz = scatterCoordToPx(canvas, 0, i);
+
+    ctx.beginPath();
+    ctx.strokeStyle = i === 0 ? "#0f172a" : "#cbd5e1";
+    ctx.lineWidth = i === 0 ? 2.2 : 1;
+    ctx.moveTo(v.px, 32);
+    ctx.lineTo(v.px, h - 32);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.strokeStyle = i === 0 ? "#0f172a" : "#cbd5e1";
+    ctx.lineWidth = i === 0 ? 2.2 : 1;
+    ctx.moveTo(32, hz.py);
+    ctx.lineTo(w - 32, hz.py);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(String(i), v.px, h - 16);
+    ctx.textAlign = "right";
+    ctx.fillText(String(i), 24, hz.py + 4);
+  }
+
+  problemData.part2.points.forEach(pt => {
+    const p = scatterCoordToPx(canvas, pt.x, pt.y);
+    ctx.beginPath();
+    ctx.fillStyle = "#1e3a5f";
+    ctx.arc(p.px, p.py, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (scatterPts.length === 2) {
+    const p1 = scatterPts[0], p2 = scatterPts[1];
+    if (p1.x !== p2.x) {
+      const m = (p2.y - p1.y) / (p2.x - p1.x);
+      const b = p1.y - m * p1.x;
+      const startPt = scatterCoordToPx(canvas, 0, b);
+      const endPt = scatterCoordToPx(canvas, 10, m * 10 + b);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(32, 32, w - 64, h - 64);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 2.4;
+      ctx.moveTo(startPt.px, startPt.py);
+      ctx.lineTo(endPt.px, endPt.py);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  scatterPts.forEach(pt => {
+    const p = scatterCoordToPx(canvas, pt.x, pt.y);
+    ctx.beginPath();
+    ctx.fillStyle = "#dc2626";
+    ctx.arc(p.px, p.py, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+}
+
+document.getElementById("gridScatter").addEventListener("click", evt => {
+  const canvas = document.getElementById("gridScatter");
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = rect.width ? (canvas.width / rect.width) : 1;
+  const scaleY = rect.height ? (canvas.height / rect.height) : 1;
+  const px = (evt.clientX - rect.left) * scaleX;
+  const py = (evt.clientY - rect.top) * scaleY;
+  const c = scatterPxToCoord(canvas, px, py);
+  if (scatterPts.length >= 2) scatterPts = [c];
+  else scatterPts.push(c);
+  drawScatterGrid();
+});
+
+function clearScatterLine() {
+  scatterPts = [];
+  drawScatterGrid();
+}
+
+function sysCoordToPx(canvas, x, y) {
+  const { w, h } = getCanvasSize(canvas, 350);
+  const pad = 26;
+  const size = Math.min(w, h) - pad * 2;
+  const step = size / (MAX - MIN);
+  return {
+    px: pad + (x - MIN) * step,
+    py: pad + (MAX - y) * step
+  };
+}
+
+function sysPxToCoord(canvas, px, py) {
+  const { w, h } = getCanvasSize(canvas, 350);
+  const pad = 26;
+  const size = Math.min(w, h) - pad * 2;
+  const step = size / (MAX - MIN);
+  const x = Math.round((px - pad) / step + MIN);
+  const y = Math.round(MAX - (py - pad) / step);
+  return {
+    x: Math.max(MIN, Math.min(MAX, x)),
+    y: Math.max(MIN, Math.min(MAX, y))
+  };
+}
+
+function drawExtendedLine(ctx, canvas, pts, color) {
+  const { w, h } = getCanvasSize(canvas, 350);
+  if (pts.length === 2 && pts[0].x !== pts[1].x) {
+    const m = (pts[1].y - pts[0].y) / (pts[1].x - pts[0].x);
+    const b = pts[0].y - m * pts[0].x;
+    const pStart = sysCoordToPx(canvas, MIN, m * MIN + b);
+    const pEnd = sysCoordToPx(canvas, MAX, m * MAX + b);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(26, 26, w - 52, h - 52);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.moveTo(pStart.px, pStart.py);
+    ctx.lineTo(pEnd.px, pEnd.py);
+    ctx.stroke();
+    ctx.restore();
+  }
+  pts.forEach(pt => {
+    const p = sysCoordToPx(canvas, pt.x, pt.y);
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(p.px, p.py, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+}
+
+function drawSystemGrid() {
+  const canvas = document.getElementById("gridSystem");
+  if (!canvas) return;
+  const { w, h } = getCanvasSize(canvas, 350);
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+
+  for (let i = MIN; i <= MAX; i++) {
+    const v = sysCoordToPx(canvas, i, 0);
+    const hz = sysCoordToPx(canvas, 0, i);
+
+    ctx.beginPath();
+    ctx.strokeStyle = i === 0 ? "#0f172a" : "#cbd5e1";
+    ctx.lineWidth = i === 0 ? 2.2 : 1;
+    ctx.moveTo(v.px, 26);
+    ctx.lineTo(v.px, h - 26);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.strokeStyle = i === 0 ? "#0f172a" : "#cbd5e1";
+    ctx.lineWidth = i === 0 ? 2.2 : 1;
+    ctx.moveTo(26, hz.py);
+    ctx.lineTo(w - 26, hz.py);
+    ctx.stroke();
+
+    if (i !== 0) {
+      ctx.fillStyle = "#475569";
+      ctx.font = "11px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(String(i), v.px, sysCoordToPx(canvas, 0, 0).py + 14);
+      ctx.textAlign = "right";
+      ctx.fillText(String(i), sysCoordToPx(canvas, 0, 0).px - 6, hz.py + 4);
+    }
+  }
+
+  const origin = sysCoordToPx(canvas, 0, 0);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 12px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText("x", w - 18, origin.py + 4);
+  ctx.textAlign = "center";
+  ctx.fillText("y", origin.px, 16);
+
+  drawExtendedLine(ctx, canvas, sysLine1Pts, "#2563eb");
+  drawExtendedLine(ctx, canvas, sysLine2Pts, "#0f766e");
+
+  const statusEl = document.getElementById("sysLineStatus");
+  const l1Txt = sysLine1Pts.map(p => `(${p.x},${p.y})`).join(", ") || "none";
+  const l2Txt = sysLine2Pts.map(p => `(${p.x},${p.y})`).join(", ") || "none";
+  statusEl.innerHTML = `<strong>Line 1 pts:</strong> ${l1Txt} &nbsp;|&nbsp; <strong>Line 2 pts:</strong> ${l2Txt}`;
+}
+
+function selectSystemLine(num) {
+  activeSysLine = num;
+  document.getElementById("btnLine1").classList.toggle("active", num === 1);
+  document.getElementById("btnLine2").classList.toggle("active", num === 2);
+}
+
+document.getElementById("gridSystem").addEventListener("click", evt => {
+  const canvas = document.getElementById("gridSystem");
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = rect.width ? (canvas.width / rect.width) : 1;
+  const scaleY = rect.height ? (canvas.height / rect.height) : 1;
+  const px = (evt.clientX - rect.left) * scaleX;
+  const py = (evt.clientY - rect.top) * scaleY;
+  const c = sysPxToCoord(canvas, px, py);
+
+  if (activeSysLine === 1) {
+    if (sysLine1Pts.length >= 2) sysLine1Pts = [c];
+    else sysLine1Pts.push(c);
+    if (sysLine1Pts.length === 2 && sysLine2Pts.length < 2) selectSystemLine(2);
+  } else {
+    if (sysLine2Pts.length >= 2) sysLine2Pts = [c];
+    else sysLine2Pts.push(c);
+  }
+  drawSystemGrid();
+});
+
+function clearSystemLines() {
+  sysLine1Pts = [];
+  sysLine2Pts = [];
+  selectSystemLine(1);
+  drawSystemGrid();
+}
+
+function parsePair(str) {
+  const cleaned = str.replace(/\s+/g, "").replace(/[()]/g, "");
+  const parts = cleaned.split(",");
+  if (parts.length !== 2) return null;
+  const x = Number(parts[0]);
+  const y = Number(parts[1]);
+  if (Number.isNaN(x) || Number.isNaN(y)) return null;
+  return { x, y };
+}
+
+function setBadge(el, ok, msgOk, msgErr) {
+  if (!el) return;
+  el.innerHTML = ok
+    ? `<span class="badge badge-ok">${msgOk}</span>`
+    : `<span class="badge badge-err">${msgErr}</span>`;
+}
+
+function approxEq(a, b) {
+  return !Number.isNaN(a) && Math.abs(a - b) < 0.02;
+}
+
+function lineMatchesEquation(pts, targetM, targetB) {
+  if (pts.length !== 2 || pts[0].x === pts[1].x) return false;
+  return pts.every(p => approxEq(p.y, targetM * p.x + targetB));
+}
+
+function gradeAll() {
+  let earned = 0;
+  let total = 0;
+
+  problemData.part1.forEach(item => {
+    const mIn = parseNumberOrFrac(document.getElementById(`${item.id}_m`).value);
+    const bIn = parseNumberOrFrac(document.getElementById(`${item.id}_b`).value);
+    const eqParsed = normalizeEqInput(document.getElementById(`${item.id}_eq`).value);
+
+    const mOk = approxEq(mIn, item.m);
+    const bOk = approxEq(bIn, item.b);
+    const eqOk = eqParsed && approxEq(eqParsed.m, item.m) && approxEq(eqParsed.b, item.b);
+
+    total += 3;
+    if (mOk) earned += 1;
+    if (bOk) earned += 1;
+    if (eqOk) earned += 1;
+
+    const statusCell = document.getElementById(`${item.id}_status`);
+    if (mOk && bOk && eqOk) {
+      setBadge(statusCell, true, "Correct (3/3)", "");
+    } else {
+      const miss = [];
+      if (!mOk) miss.push("m");
+      if (!bOk) miss.push("b");
+      if (!eqOk) miss.push("eq");
+      setBadge(statusCell, false, "", `Check ${miss.join(", ")}`);
+    }
+  });
+
+  const p2 = problemData.part2;
+  const lineFitOk = lineMatchesEquation(scatterPts, p2.m, p2.b);
+  total += 1; if (lineFitOk) earned += 1;
+
+  const corrOk = document.getElementById("p2Corr").value === p2.corr;
+  total += 1; if (corrOk) earned += 1;
+  setBadge(document.getElementById("p2CorrBadge"), corrOk, "Correct", "Check trend");
+
+  const p2M = parseNumberOrFrac(document.getElementById("p2Slope").value);
+  const p2B = parseNumberOrFrac(document.getElementById("p2Yint").value);
+  const p2EqParsed = normalizeEqInput(document.getElementById("p2Eq").value);
+  const p2EqOk = approxEq(p2M, p2.m) && approxEq(p2B, p2.b) && p2EqParsed && approxEq(p2EqParsed.m, p2.m) && approxEq(p2EqParsed.b, p2.b);
+  total += 1; if (p2EqOk) earned += 1;
+  setBadge(document.getElementById("p2EqBadge"), p2EqOk, "Equation correct", "Check m, b, or y = mx + b");
+
+  const predIn = parseNumberOrFrac(document.getElementById("p2PredVal").value);
+  const predOk = approxEq(predIn, p2.predY);
+  total += 1; if (predOk) earned += 1;
+  setBadge(document.getElementById("p2PredBadge"), predOk, `Correct (${p2.predY})`, "Substitute x into equation");
+
+  const p3 = problemData.part3;
+  const l1Ok = lineMatchesEquation(sysLine1Pts, p3.m1, p3.b1);
+  const l2Ok = lineMatchesEquation(sysLine2Pts, p3.m2, p3.b2);
+  total += 2;
+  if (l1Ok) earned += 1;
+  if (l2Ok) earned += 1;
+  const l1Txt = sysLine1Pts.map(p => `(${p.x},${p.y})`).join(", ") || "none";
+  const l2Txt = sysLine2Pts.map(p => `(${p.x},${p.y})`).join(", ") || "none";
+  document.getElementById("sysLineStatus").innerHTML =
+    `<strong>Line 1 pts:</strong> ${l1Txt} &nbsp;|&nbsp; <strong>Line 2 pts:</strong> ${l2Txt} &nbsp;<span class="badge ${l1Ok ? "badge-ok" : "badge-err"}">Line 1: ${l1Ok ? "OK" : "Check"}</span> <span class="badge ${l2Ok ? "badge-ok" : "badge-err"}">Line 2: ${l2Ok ? "OK" : "Check"}</span>`;
+
+  const solPair = parsePair(document.getElementById("sysSolPair").value);
+  const solOk = solPair && solPair.x === p3.solX && solPair.y === p3.solY;
+  total += 1; if (solOk) earned += 1;
+  setBadge(document.getElementById("sysSolBadge"), solOk, "Correct", "Check intersection (x, y)");
+
+  const typeOk = document.getElementById("sysSolType").value === "One solution";
+  total += 1; if (typeOk) earned += 1;
+  setBadge(document.getElementById("sysTypeBadge"), typeOk, "Correct", "Check solution type");
+
+  const pct = Math.round((earned / total) * 100);
+  const banner = document.getElementById("scoreBanner");
+  banner.style.display = "block";
+  banner.innerHTML = `<strong>Auto-Graded Score (${problemData.setCode}): ${earned} / ${total} (${pct}%)</strong> &mdash; All randomized Unit 3 equations, slopes, intercepts, graphed lines, and system solutions have been auto-graded. Your Part 3 substitution check (#3) is included on the PDF for teacher review.`;
+  return { earned, total, pct };
+}
+
+function downloadPdfDirectly() {
+  const score = gradeAll();
+
+  const reportCanvas = document.createElement("canvas");
+  const W = 1275, H = 1650;
+  reportCanvas.width = W;
+  reportCanvas.height = H;
+  const ctx = reportCanvas.getContext("2d");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "#1e3a5f";
+  ctx.fillRect(0, 0, W, 92);
+  ctx.fillStyle = "#2563eb";
+  ctx.fillRect(0, 92, W, 6);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 27px Arial";
+  ctx.fillText(`Algebra 1B • Unit 3: Writing & Solving Linear Equations (${problemData.setCode})`, 48, 44);
+  ctx.fillStyle = "#dbeafe";
+  ctx.font = "17px Arial";
+  ctx.fillText("Completed Student Submission & Auto-Grade Summary (Sections 3.1 – 3.4)", 48, 74);
+
+  const stName = (document.getElementById("stName").value || "Not entered").trim();
+  const stPeriod = (document.getElementById("stPeriod").value || "—").trim();
+  const stDate = (document.getElementById("stDate").value || "—").trim();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2;
+  ctx.fillRect(48, 118, W - 96, 62);
+  ctx.strokeRect(48, 118, W - 96, 62);
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 18px Arial";
+  ctx.fillText(`Name: ${stName}`, 66, 155);
+  ctx.fillText(`Period: ${stPeriod}`, 520, 155);
+  ctx.fillText(`Date: ${stDate}`, 720, 155);
+
+  ctx.fillStyle = "#166534";
+  ctx.fillText(`Score: ${score.earned}/${score.total} (${score.pct}%)`, 980, 155);
+
+  function wrapText(text, x, y, maxWidth, lineHeight, maxLines) {
+    const words = (text || "No response entered.").split(/\s+/);
+    let line = "";
+    let lineCount = 0;
+    for (let n = 0; n < words.length; n++) {
+      const testLine = line + words[n] + " ";
+      if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+        ctx.fillText(line.trim(), x, y);
+        line = words[n] + " ";
+        y += lineHeight;
+        lineCount++;
+        if (maxLines && lineCount >= maxLines) return y;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line.trim(), x, y);
+    return y + lineHeight;
+  }
+
+  let y = 216;
+  ctx.fillStyle = "#1e3a5f";
+  ctx.font = "bold 22px Arial";
+  ctx.fillText("Part 1 • 3.1 & 3.2 Writing Equations in Slope-Intercept Form", 48, y);
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.beginPath(); ctx.moveTo(48, y + 10); ctx.lineTo(W - 48, y + 10); ctx.stroke();
+
+  const tx = 48, ty = y + 24;
+  const colW = [470, 110, 110, 250, 239];
+  const rowH = 54;
+  const headers = ["Problem Prompt", "Student m", "Student b", "Student Equation", "Key & Status"];
+  ctx.fillStyle = "#1e3a5f";
+  ctx.fillRect(tx, ty, colW.reduce((a, b) => a + b, 0), 44);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 15px Arial";
+  let cx = tx;
+  headers.forEach((h, i) => { ctx.fillText(h, cx + 10, ty + 28); cx += colW[i]; });
+
+  problemData.part1.forEach((item, idx) => {
+    const ry = ty + 44 + idx * rowH;
+    const mStr = document.getElementById(`${item.id}_m`).value || "—";
+    const bStr = document.getElementById(`${item.id}_b`).value || "—";
+    const eqStr = document.getElementById(`${item.id}_eq`).value || "—";
+    const plainLabel = item.label.replace(/<[^>]+>/g, "");
+
+    ctx.fillStyle = idx % 2 === 1 ? "#f8fafc" : "#ffffff";
+    ctx.fillRect(tx, ry, colW.reduce((a, b) => a + b, 0), rowH);
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.strokeRect(tx, ry, colW.reduce((a, b) => a + b, 0), rowH);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "14px Arial";
+    ctx.fillText(plainLabel, tx + 10, ry + 32);
+    ctx.fillText(mStr, tx + colW[0] + 10, ry + 32);
+    ctx.fillText(bStr, tx + colW[0] + colW[1] + 10, ry + 32);
+    ctx.fillText(eqStr, tx + colW[0] + colW[1] + colW[2] + 10, ry + 32);
+
+    ctx.fillStyle = "#1e3a5f";
+    ctx.font = "bold 14px Arial";
+    ctx.fillText(`Key: ${item.eqDisp}`, tx + colW[0] + colW[1] + colW[2] + colW[3] + 10, ry + 32);
+  });
+
+  y = 540;
+  ctx.fillStyle = "#1e3a5f";
+  ctx.font = "bold 22px Arial";
+  ctx.fillText("Part 2 • 3.3 Scatterplots & Line of Best Fit", 48, y);
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.beginPath(); ctx.moveTo(48, y + 10); ctx.lineTo(W - 48, y + 10); ctx.stroke();
+
+  ctx.drawImage(document.getElementById("gridScatter"), 48, y + 24, 340, 340);
+  ctx.strokeStyle = "#94a3b8";
+  ctx.strokeRect(48, y + 24, 340, 340);
+
+  const rx = 415;
+  let p2y = y + 54;
+  const p2 = problemData.part2;
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 17px Arial";
+  ctx.fillText("1. Correlation Type:", rx, p2y);
+  ctx.font = "16px Arial";
+  ctx.fillText(`Student: ${document.getElementById("p2Corr").value || "—"}   |   Key: ${p2.corr}`, rx + 18, p2y + 28);
+
+  p2y += 80;
+  ctx.font = "bold 17px Arial";
+  ctx.fillText(`2. Line of Fit through (${p2.pA.x}, ${p2.pA.y}) and (${p2.pB.x}, ${p2.pB.y}):`, rx, p2y);
+  ctx.font = "16px Arial";
+  const stEq2 = document.getElementById("p2Eq").value || "—";
+  ctx.fillText(`Student: ${stEq2}   |   Key: ${formatLinearEq(p2.m, p2.b)}`, rx + 18, p2y + 28);
+
+  p2y += 80;
+  ctx.font = "bold 17px Arial";
+  ctx.fillText(`3. Predicted Value at x = ${p2.predX}:`, rx, p2y);
+  ctx.font = "16px Arial";
+  const stPred = document.getElementById("p2PredVal").value || "—";
+  ctx.fillText(`Student: y = ${stPred}   |   Key: y = ${p2.predY}`, rx + 18, p2y + 28);
+
+  y = 975;
+  ctx.fillStyle = "#1e3a5f";
+  ctx.font = "bold 22px Arial";
+  ctx.fillText("Part 3 • 3.4 Solving Systems of Equations by Graphing", 48, y);
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.beginPath(); ctx.moveTo(48, y + 10); ctx.lineTo(W - 48, y + 10); ctx.stroke();
+
+  ctx.drawImage(document.getElementById("gridSystem"), 48, y + 24, 340, 340);
+  ctx.strokeStyle = "#94a3b8";
+  ctx.strokeRect(48, y + 24, 340, 340);
+
+  let p3y = y + 54;
+  const p3 = problemData.part3;
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 17px Arial";
+  ctx.fillText("1. Graphed System Equations:", rx, p3y);
+  ctx.font = "16px Arial";
+  ctx.fillText(`Line 1: ${formatLinearEq(p3.m1, p3.b1)}   |   Line 2: ${formatLinearEq(p3.m2, p3.b2)}`, rx + 18, p3y + 28);
+
+  p3y += 80;
+  ctx.font = "bold 17px Arial";
+  ctx.fillText("2. Intersection Point & Solution Type:", rx, p3y);
+  ctx.font = "16px Arial";
+  const stSol = document.getElementById("sysSolPair").value || "—";
+  const stType = document.getElementById("sysSolType").value || "—";
+  ctx.fillText(`Student: ${stSol} (${stType})   |   Key: (${p3.solX}, ${p3.solY}) (One solution)`, rx + 18, p3y + 28);
+
+  p3y += 80;
+  ctx.font = "bold 17px Arial";
+  ctx.fillText("3. Student Verification (Substitution Check):", rx, p3y);
+  ctx.font = "15px Arial";
+  const expTxt = document.getElementById("sysExplain").value.trim();
+  wrapText(expTxt, rx + 18, p3y + 28, W - rx - 66, 22, 5);
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "14px Arial";
+  ctx.fillText(`Generated from Algebra 1B Unit 3 Interactive Practice • ${problemData.setCode}`, 48, H - 30);
+
+  const jpegDataUrl = reportCanvas.toDataURL("image/jpeg", 0.92);
+  const base64Data = jpegDataUrl.split(",")[1];
+  const binaryStr = atob(base64Data);
+  const imgBytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    imgBytes[i] = binaryStr.charCodeAt(i);
+  }
+
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const offsets = [0];
+  let byteLen = 0;
+
+  function pushStr(str) {
+    const b = encoder.encode(str);
+    chunks.push(b);
+    byteLen += b.length;
+  }
+  function pushBytes(arr) {
+    chunks.push(arr);
+    byteLen += arr.length;
+  }
+
+  pushStr("%PDF-1.4\n");
+
+  offsets.push(byteLen);
+  pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+  offsets.push(byteLen);
+  pushStr("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+
+  offsets.push(byteLen);
+  pushStr("3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Im0 4 0 R >> >> /MediaBox [0 0 612 792] /Contents 5 0 R >>\nendobj\n");
+
+  offsets.push(byteLen);
+  pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+  pushBytes(imgBytes);
+  pushStr("\nendstream\nendobj\n");
+
+  const contentStream = "q\n612 0 0 792 0 0 cm\n/Im0 Do\nQ\n";
+  offsets.push(byteLen);
+  pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+  const xrefOffset = byteLen;
+  pushStr(`xref\n0 ${offsets.length}\n`);
+  pushStr("0000000000 65535 f \n");
+  for (let i = 1; i < offsets.length; i++) {
+    pushStr(String(offsets[i]).padStart(10, "0") + " 00000 n \n");
+  }
+
+  pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  const pdfBlob = new Blob(chunks, { type: "application/pdf" });
+  const rawName = (document.getElementById("stName").value || "Student").trim();
+  const safeName = rawName.replace(/[^a-zA-Z0-9_-]+/g, "_");
+  const safeSet = problemData.setCode.replace(/[^a-zA-Z0-9]+/g, "");
+  const filename = `Algebra_1B_Unit3_${safeName}_${safeSet}.pdf`;
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(pdfBlob);
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+
+function resetCurrentAnswers() {
+  clearScatterLine();
+  clearSystemLines();
+  document.querySelectorAll("select").forEach(s => s.value = "");
+  document.querySelectorAll("input[type='text']").forEach(i => {
+    if (!["stName", "stPeriod", "stDate"].includes(i.id)) i.value = "";
+  });
+  document.querySelectorAll("textarea").forEach(t => t.value = "");
+  document.querySelectorAll("[id$='Badge']").forEach(b => b.innerHTML = "");
+  problemData.part1.forEach(item => {
+    const cell = document.getElementById(`${item.id}_status`);
+    if (cell) cell.innerHTML = '<span class="badge badge-wait">Pending</span>';
+  });
+  document.getElementById("scoreBanner").style.display = "none";
+}
+
+function initWorksheet() {
+  generateNewProblemSet();
+  drawScatterGrid();
+  drawSystemGrid();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initWorksheet);
+} else {
+  initWorksheet();
+}
+</script>
+</body>
+</html>
