@@ -478,7 +478,13 @@ export default function App() {
                       {["A", "G", "H"].map((block) => (
                         <div className="collection-tile" key={block} style={{padding:24}}>
                           <GraduationCap size={32} />
-                          <div><h2>Block {block}</h2><p>Worksheets coming soon.</p></div>
+                          <div><h2>Block {block}</h2>{block === "A" ? (
+                            <div style={{display:"grid",gap:12,marginTop:12}}>
+                              <a className="primary" href={import.meta.env.BASE_URL + "math/block-a/plotting.html"} target="_blank" rel="noopener noreferrer">Plotting Negative Coordinates <ArrowUpRight size={16}/></a>
+                              <a className="primary" href={import.meta.env.BASE_URL + "math/block-a/distance.html"} target="_blank" rel="noopener noreferrer">Distance on a Coordinate Grid <ArrowUpRight size={16}/></a>
+                              <p>December 2, 2026 · Interactive practice · Save PDF</p>
+                            </div>
+                          ) : <p>Worksheets coming soon.</p>}</div>
                         </div>
                       ))}
                     </div>
