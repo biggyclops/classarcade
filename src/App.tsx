@@ -266,7 +266,7 @@ export default function App() {
                 </p>
               </div>
               <nav aria-label="Main navigation">
-                {["Home", "Library", "Collections"].map((p) => (
+                {["Home", "Library", "Collections", "Math"].map((p) => (
                   <button
                     key={p}
                     className={page === p ? "active" : ""}
@@ -471,7 +471,19 @@ export default function App() {
                     <span>One library. Endless learning.</span>
                   </div>
                 }
-                {page === "Collections" ? (
+                {page === "Math" ? (
+                  <section className="collection-page">
+                    <div className="section-heading"><div><p className="muted">Interactive worksheets</p><h1>Math</h1></div></div>
+                    <div className="collection-grid">
+                      {["A", "G", "H"].map((block) => (
+                        <div className="collection-tile" key={block} style={{padding:24}}>
+                          <GraduationCap size={32} />
+                          <div><h2>Block {block}</h2><p>Worksheets coming soon.</p></div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ) : page === "Collections" ? (
                   <section className="collection-page">
                     <div className="section-heading">
                       <div>
