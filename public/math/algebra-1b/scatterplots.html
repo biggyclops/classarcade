@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algebra 1B • 3.3 (#2) Scatterplots</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --accent: #2563eb;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --ok-bg: #dcfce7;
+    --ok-text: #166534;
+    --err-bg: #fee2e2;
+    --err-text: #991b1b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    background: var(--primary);
+    color: #ffffff;
+    padding: 18px 24px;
+    border-bottom: 4px solid var(--accent);
+  }
+  header h1 {
+    margin: 0 0 4px 0;
+    font-size: 1.5rem;
+  }
+  header p {
+    margin: 0;
+    color: #dbeafe;
+    font-size: 0.95rem;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 20px auto 48px auto;
+    padding: 0 16px;
+  }
+  .student-bar, .section-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .student-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .student-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .field-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.92rem;
+    font-weight: bold;
+  }
+  input[type="text"], select, textarea {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 0.92rem;
+    padding: 6px 9px;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    color: var(--text);
+    background: #ffffff;
+  }
+  textarea {
+    width: 100%;
+    min-height: 60px;
+    resize: vertical;
+  }
+  .example-box {
+    background: #eff6ff;
+    border-left: 4px solid var(--accent);
+    padding: 12px 14px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    font-size: 0.93rem;
+  }
+  h2 {
+    margin: 0 0 8px 0;
+    color: var(--primary);
+    font-size: 1.2rem;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 6px;
+  }
+  .part-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+    align-items: start;
+    margin-top: 12px;
+  }
+  @media (max-width: 860px) {
+    .part-grid { grid-template-columns: 1fr; }
+  }
+  .canvas-wrap {
+    text-align: center;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  canvas {
+    background: #ffffff;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    cursor: crosshair;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  .point-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .pt-btn {
+    border: 2px solid var(--primary);
+    background: #ffffff;
+    color: var(--primary);
+    font-weight: bold;
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 0.86rem;
+  }
+  .pt-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .pt-btn.line2 {
+    border-color: #0f766e;
+    color: #0f766e;
+  }
+  .pt-btn.line2.active {
+    background: #0f766e;
+    color: #ffffff;
+  }
+  .hint-text {
+    font-size: 0.83rem;
+    color: var(--muted);
+    margin: 6px 0 0 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  th {
+    background: var(--primary);
+    color: #ffffff;
+    text-align: left;
+    padding: 8px;
+  }
+  td {
+    border: 1px solid var(--border);
+    padding: 8px;
+  }
+  tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: bold;
+  }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+  .badge-err { background: var(--err-bg); color: var(--err-text); }
+  .badge-wait { background: #e2e8f0; color: #334155; }
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 16px;
+    font-size: 0.94rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-pdf {
+    background: #0f766e;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 16px;
+    font-size: 0.94rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-pdf:hover { background: #115e59; }
+  .btn-new {
+    background: #7c3aed;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 16px;
+    font-size: 0.94rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-new:hover { background: #6d28d9; }
+  .btn-secondary {
+    background: #e2e8f0;
+    color: var(--text);
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 9px 13px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .score-banner {
+    background: #f0fdf4;
+    border: 2px solid #86efac;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    display: none;
+    font-size: 0.96rem;
+  }
+  .q-block {
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .q-block:last-child { border-bottom: none; }
+  .version-pill {
+    background: #e0e7ff;
+    color: #1e3a8a;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+  }
+  .eq-pill {
+    display: inline-block;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-weight: bold;
+    color: var(--primary);
+  }
+.layout > svg{width:100%;max-width:520px;touch-action:manipulation;cursor:crosshair}table{border-collapse:collapse}td,th{border:1px solid #cad5e2;padding:3px 12px;text-align:center}th{background:#eff6ff}.layout{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(200px,.7fr);gap:20px;align-items:start}.actions{display:flex;flex-wrap:wrap;gap:6px}label{display:inline-block;margin:3px}input[type=number]{width:78px;padding:6px}button{cursor:pointer}.picked{outline:3px solid #60a5fa}.feedback{font-weight:bold}.eq{max-width:100%}@media(max-width:760px){.layout{grid-template-columns:auto minmax(0,1fr);gap:8px}.entry{grid-column:1/-1}}@media print{header{background:white;color:black}header p{color:black}.container{margin:0;max-width:none}.section-card{break-inside:avoid;box-shadow:none}.layout{display:grid;grid-template-columns:auto 1fr 180px}.entry{grid-column:auto}button,.tools,.actions{display:none!important}svg{max-width:370px}.section-card+.section-card{break-before:page}}
+</style></head><body><header><h1>Algebra 1B • 3.3 (#2)</h1><p>Scatter plots and lines of best fit</p></header><main class="container"><div class="student-bar"><div><label>Name <input type="text"></label> <label>Block <input type="text" size="5"></label></div><div class="actions"><button class="btn-primary" id="check">Check &amp; Auto-Grade</button><button class="btn-pdf" onclick="window.print()">Print / Save PDF</button><button class="btn-new" id="random">New Random Problems</button><button class="btn-secondary" id="orig">Original Problems</button><button class="btn-secondary" id="clear">Clear Work</button></div></div><p id="score" role="status"></p><div id="cards"></div></main><script>
+const original=[[[10,700],[10,800],[30,400],[30,500],[40,300],[60,200],[70,100],[70,100],[80,100],[100,200]],[[1,20],[2,40],[3,50],[4,60],[5,70],[6,80],[7,80],[7,80],[9,80],[10,80]]];
+let data=original,states=[],practice=false;
+function number(s){if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/[+-]?(?:\d+(?:\.\d*)?|\.\d+))?$/.test(s))return NaN;const [a,b=1]=s.split('/');return Number(a)/Number(b)}
+function equation(raw){let s=raw.toLowerCase().replace(/\s/g,'').replace(/−/g,'-').replace(/^y=/,'').replace(/\*x/,'x');if(!s.includes('x'))return [0,number(s)];const [m,b,...rest]=s.split('x');if(rest.length||(b&&!/^[+-]/.test(b)))return [NaN,NaN];return [m===''||m==='+'?1:m==='-'?-1:number(m),b?number(b):0]}
+function assess(i){const rows=data[i],s=states[i],keys=new Set(rows.map(String));const exact=s.dots.length===keys.size&&s.dots.every(p=>keys.has(String(p)));const mean=axis=>rows.reduce((v,p)=>v+p[axis],0)/rows.length;const x=mean(0),y=mean(1);const m=rows.reduce((v,p)=>v+(p[0]-x)*(p[1]-y),0)/rows.reduce((v,p)=>v+(p[0]-x)**2,0);const b=y-m*x,step=i?10:100;
+const close=([a,c])=>Number.isFinite(a)&&Number.isFinite(c)&&Math.sign(a)===Math.sign(m)&&Math.abs(a-m)<=Math.abs(m)*.55&&Math.sqrt(rows.reduce((v,p)=>v+((a-m)*p[0]+c-b)**2,0)/rows.length)<=step*.85;
+const line=coeff(s.line),eq=equation(s.eq);const matches=line&&[Math.min(...rows.map(p=>p[0])),Math.max(...rows.map(p=>p[0]))].every(x=>Math.abs((eq[0]-line[0])*x+eq[1]-line[1])<=step*.6);
+return [exact,!!line&&close(line),close(eq)&&(!line||matches)]}
+function coeff(ps){if(ps.length!==2||ps[0][0]===ps[1][0])return null;const [a,b]=ps,m=(b[1]-a[1])/(b[0]-a[0]);return [m,a[1]-m*a[0]]}
+function graph(i){const el=document.querySelectorAll('.layout > svg')[i],s=states[i],dx=i?1:10,dy=i?10:100,X=x=>44+32*x/dx,Y=y=>282-32*y/dy;
+let out='<title>Scatter plot for problem '+(9+i)+'</title>';for(let k=0;k<=10;k++){out+='<path stroke="#c5cfda" d="M'+X(k*dx)+' 26v256"/><text x="'+X(k*dx)+'" y="300" text-anchor="middle">'+k*dx+'</text>'}for(let k=0;k<=8;k++){out+='<path stroke="#c5cfda" d="M44 '+Y(k*dy)+'h320"/><text x="39" y="'+(Y(k*dy)+4)+'" text-anchor="end">'+k*dy+'</text>'}
+out+='<path fill="none" stroke="#233b52" stroke-width="2" d="M44 26v256h320"/><text x="373" y="286">x</text><text x="40" y="16">y</text>';
+const l=coeff(s.line);if(l)out+='<svg x="44" y="26" width="320" height="256" overflow="hidden"><line x1="0" x2="320" y1="'+(Y(l[1])-26)+'" y2="'+(Y(l[0]*dx*10+l[1])-26)+'" stroke="#b45309" stroke-width="3"/></svg>';
+for(const p of s.dots)out+='<circle fill="#2563eb" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="4.7"/>';for(const p of s.line)out+='<circle fill="none" stroke="#b45309" stroke-width="3" cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="7"/>';el.innerHTML=out}
+function start(){states=data.map(()=>({dots:[],line:[],mode:'points',eq:''}));score.textContent='';cards.innerHTML='';data.forEach((rows,i)=>{let card=document.createElement('section');card.className='section-card';card.innerHTML='<h2>Problem '+(9+i)+(practice?' • Random practice':'')+'</h2><p>Plot every ordered pair. Repeated pairs share one dot. Then draw a line through the middle of the data and write its equation in slope-intercept form.</p><div class="layout"><table><thead><tr><th>x</th><th>y</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+p[0]+'</td><td>'+p[1]+'</td></tr>').join('')+'</tbody></table><svg viewBox="0 0 390 310" role="img"></svg><div class="entry"><div class="tools"><div class="actions"><button class="btn-secondary picked" aria-pressed="true">Plot points</button><button class="btn-secondary" aria-pressed="false">Draw line</button></div><p class="hint"></p><label>x <input type="number" min="0" step="'+(i?1:10)+'" max="'+(i?10:100)+'"></label><label>y <input type="number" min="0" step="'+(i?10:100)+'" max="'+(i?80:800)+'"></label><button class="btn-secondary add">Place</button><p class="note" role="status"></p></div><label>Equation of your line <input class="eq" type="text" placeholder="y = mx + b"></label><p class="feedback" role="status"></p></div></div>';cards.append(card);
+const s=states[i],btns=card.querySelectorAll('.actions button'),hint=card.querySelector('.hint'),note=card.querySelector('.note'),svg=card.querySelector('svg'),feedback=card.querySelector('.feedback');
+function invalidate(){feedback.textContent='';score.textContent=''}
+function mode(n){s.mode=n?'line':'points';btns.forEach((b,k)=>{b.classList.toggle('picked',k===n);b.setAttribute('aria-pressed',k===n)});hint.textContent=n?'Choose two grid points on your estimated line. A third point starts a new line.':'Click the grid or enter coordinates. Place the same point again to remove it.';note.textContent=''}
+btns.forEach((b,n)=>b.onclick=()=>mode(n));mode(0);
+function place(x,y){if(s.mode==='points'){let idx=s.dots.findIndex(p=>p[0]===x&&p[1]===y);if(idx<0)s.dots.push([x,y]);else s.dots.splice(idx,1);note.textContent=s.dots.length+' points plotted.'}else{if(s.line.length===1&&s.line[0][0]===x){note.textContent='Choose a different x-coordinate for your second point.';return}if(s.line.length===2)s.line=[];s.line.push([x,y]);note.textContent=s.line.length===1?'Choose the second point.':'Line drawn.'}invalidate();graph(i)}
+const dx=i?1:10,dy=i?10:100;svg.onclick=e=>{let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());let x=Math.round((p.x-44)/32),y=Math.round((282-p.y)/32);if(x>=0&&x<=10&&y>=0&&y<=8)place(x*dx,y*dy)};
+card.querySelector('.add').onclick=()=>{let fields=[...card.querySelectorAll('[type=number]')];if(fields.some(f=>!f.value||!f.validity.valid)){note.textContent='Use coordinates from the labeled grid.';return}place(...fields.map(f=>Number(f.value)))};
+card.querySelector('.eq').oninput=e=>{s.eq=e.target.value;invalidate()};graph(i)})}
+document.querySelector('#check').onclick=()=>{let total=0;states.forEach((s,i)=>{let a=assess(i);total+=a.filter(Boolean).length;document.querySelectorAll('.feedback')[i].textContent=a.map((v,k)=>v?['Points ✓','Line ✓','Equation ✓'][k]:['Recheck the plotted pairs.','Use two points to show the overall trend.','Check the slope and intercept against your graph.'][k]).join(' ')});score.textContent='Score: '+total+' / 6'};
+function proceed(){return !states.some(s=>s.eq||s.dots.length||s.line.length)||confirm('Replace your current answers?')}
+document.querySelector('#clear').onclick=()=>{if(proceed())start()};document.querySelector('#orig').onclick=()=>{if(proceed()){data=original;practice=false;start()}};
+document.querySelector('#random').onclick=()=>{if(!proceed())return;let next;do{next=original.map((_,i)=>Array.from({length:10},(_,j)=>[(j+1)*(i?1:10),Math.max(0,Math.min(8,Math.round(i?1+.6*j:7-.6*j)+Math.floor(Math.random()*3)-1))*(i?10:100)]))}while(JSON.stringify(next)===JSON.stringify(data));data=next;practice=true;start()};start()
+</script></body></html>
