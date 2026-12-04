@@ -475,7 +475,7 @@ export default function App() {
                   <section className="collection-page">
                     <div className="section-heading"><div><p className="muted">Interactive worksheets</p><h1>Math</h1></div></div>
                     <div className="collection-grid">
-                      {["A", "G", "H"].map((block) => (
+                      {["A", "F", "G"].map((block) => (
                         <div className="collection-tile" key={block} style={{padding:24}}>
                           <GraduationCap size={32} />
                           <div><h2>Block {block}</h2>{block === "A" ? (
