@@ -266,7 +266,7 @@ export default function App() {
                 </p>
               </div>
               <nav aria-label="Main navigation">
-                {["Home", "Library", "Collections", "Math"].map((p) => (
+                {["Home", "Library", "Collections", "Math", "Materials"].map((p) => (
                   <button
                     key={p}
                     className={page === p ? "active" : ""}
@@ -471,7 +471,24 @@ export default function App() {
                     <span>One library. Endless learning.</span>
                   </div>
                 }
-                {page === "Math" ? (
+                {page === "Materials" ? (
+                  <section className="collection-page" aria-labelledby="materials-heading">
+                    <div className="section-heading"><div><p className="muted">Classroom resources</p><h1 id="materials-heading">Materials</h1></div></div>
+                    <div className="collection-grid">
+                      <article className="collection-tile" style={{ padding: 24 }}>
+                        <GraduationCap size={32} aria-hidden="true" />
+                        <div>
+                          <p className="muted">Algebra 1B</p>
+                          <h2>All-in-One Interactive Graph Paper</h2>
+                          <p>Plot points, draw lines, and save or print your work.</p>
+                          <a className="primary" style={{ marginTop: 12 }} href={import.meta.env.BASE_URL + "materials/algebra-1b/interactive-graph-paper.html"} target="_blank" rel="noopener noreferrer">
+                            Open interactive graph paper <ArrowUpRight size={16} aria-hidden="true" />
+                          </a>
+                        </div>
+                      </article>
+                    </div>
+                  </section>
+                ) : page === "Math" ? (
                   <section className="collection-page">
                     <div className="section-heading"><div><p className="muted">Interactive worksheets</p><h1>Math</h1></div></div>
                     <div className="collection-grid">

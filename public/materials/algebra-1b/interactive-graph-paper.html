@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Algebra 1B — All-in-One Interactive Graph Paper</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #f3f6fa;
+      color: #1e293b;
+      line-height: 1.4;
+    }
+    header {
+      background-color: #1e3a5f;
+      color: #ffffff;
+      padding: 15px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0 0 3px 0;
+      font-size: 20px;
+    }
+    header p {
+      margin: 0;
+      font-size: 13px;
+      color: #dbeafe;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 16px auto;
+      padding: 0 16px 36px 16px;
+    }
+    .student-bar {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 11px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .student-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .student-inputs label {
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .student-inputs input, .student-inputs select {
+      padding: 6px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .main-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .board-card {
+      flex: 0 0 auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: center;
+      max-width: 580px;
+    }
+    .toolbar-sub {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: center;
+      font-size: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    .btn {
+      border: 1px solid #94a3b8;
+      background: #ffffff;
+      color: #1e293b;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.active-blue { background: #2563eb; color: #ffffff; border-color: #1d4ed8; }
+    .btn.active-red { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
+    .btn.active-purple { background: #7c3aed; color: #ffffff; border-color: #6d28d9; }
+    .btn.active-teal { background: #0d9488; color: #ffffff; border-color: #0f766e; }
+    .btn.active-green { background: #059669; color: #ffffff; border-color: #047857; }
+    .btn.active-amber { background: #d97706; color: #ffffff; border-color: #b45309; }
+    .btn.active-move { background: #1e293b; color: #ffffff; border-color: #0f172a; }
+    .btn.danger { color: #b91c1c; border-color: #fca5a5; }
+    .btn.export { background: #22c55e; color: #052e16; border-color: #16a34a; }
+    .btn.export:hover { background: #16a34a; color: #ffffff; }
+    canvas {
+      display: block;
+      background: #ffffff;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      cursor: crosshair;
+    }
+    .status-strip {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #475569;
+      gap: 8px;
+    }
+    .side-panel {
+      flex: 1 1 350px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 13px 15px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .panel-box h2 {
+      margin: 0 0 8px 0;
+      font-size: 15px;
+      color: #1e3a5f;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 5px;
+    }
+    .quick-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 12.5px;
+    }
+    .quick-list li { margin-bottom: 4px; }
+    @media print {
+      .toolbar, .toolbar-sub, .header-actions { display: none !important; }
+      body { background: #ffffff; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Algebra 1B — All-in-One Interactive Graph Paper</h1>
+      <p>Lines, Scatterplots, Systems, Geometry Polygons, Transformations &amp; Circles — one reusable coordinate grid for Google Classroom.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn" onclick="downloadPNG()">Download Graph Image (.png)</button>
+      <button class="btn export" onclick="downloadWorkspaceHTML()">Save Full Work (.html)</button>
+      <button class="btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="student-bar">
+      <div class="student-inputs">
+        <label for="studentName">Name:</label>
+        <input type="text" id="studentName" placeholder="First &amp; Last Name" style="width: 165px;" />
+        <label for="unitTopic">Unit / Topic:</label>
+        <select id="unitTopic" onchange="updateUnitTip()">
+          <option value="lines">Unit 3: Lines, Parallel &amp; Perpendicular</option>
+          <option value="scatter">Unit 3.3: Scatterplots &amp; Line of Best Fit</option>
+          <option value="systems">Unit 3.4: Systems of Equations</option>
+          <option value="geometry">Unit 5 / 8: Triangles, Polygons &amp; Distance</option>
+          <option value="transform">Unit 6: Transformations (Reflect/Translate/Dilate)</option>
+          <option value="circles">Unit 7: Circles &amp; Radius</option>
+        </select>
+        <label for="problemNum">Problem #:</label>
+        <input type="text" id="problemNum" placeholder="e.g., #4" style="width: 85px;" />
+      </div>
+      <div class="student-inputs">
+        <label for="gridRange">Grid:</label>
+        <select id="gridRange" onchange="changeRange()">
+          <option value="6">-6 to 6</option>
+          <option value="8" selected>-8 to 8</option>
+          <option value="10">-10 to 10</option>
+          <option value="12">-12 to 12</option>
+        </select>
+        <label for="snapMode">Snap:</label>
+        <select id="snapMode">
+          <option value="1" selected>Whole (1)</option>
+          <option value="0.5">Half (0.5)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="board-card">
+        <div class="toolbar" id="toolbar">
+          <button type="button" class="btn active-blue" data-tool="line1" onclick="setTool('line1', this)">Blue Line</button>
+          <button type="button" class="btn" data-tool="line2" onclick="setTool('line2', this)">Red Line</button>
+          <button type="button" class="btn" data-tool="segment" onclick="setTool('segment', this)">Segment</button>
+          <button type="button" class="btn" data-tool="polygon" onclick="setTool('polygon', this)">Polygon</button>
+          <button type="button" class="btn" data-tool="circle" onclick="setTool('circle', this)">Circle</button>
+          <button type="button" class="btn" data-tool="dot" onclick="setTool('dot', this)">Plot Point</button>
+          <button type="button" class="btn" data-tool="move" onclick="setTool('move', this)">Drag / Move</button>
+        </div>
+
+        <div class="toolbar-sub">
+          <button type="button" class="btn" id="finishPolyBtn" onclick="finishPolygon()" style="display:none; background:#0d9488; color:#fff; border-color:#0f766e;">Finish Polygon</button>
+          <label><input type="checkbox" id="showCoords" checked onchange="render()" /> Show (x, y) labels</label>
+          <label><input type="checkbox" id="showLengths" onchange="render()" /> Show segment lengths &amp; slopes</label>
+          <span style="flex:1;"></span>
+          <button type="button" class="btn" onclick="undoLast()">Undo</button>
+          <button type="button" class="btn danger" onclick="clearAll()">Clear All</button>
+        </div>
+
+        <canvas id="graphCanvas" width="560" height="560"></canvas>
+
+        <div class="status-strip">
+          <span id="cursorPos">Hover over grid to see (x, y)</span>
+          <span id="toolHint">Click 2 grid points to draw Blue Line</span>
+        </div>
+      </div>
+
+      <div class="side-panel">
+        <div class="panel-box">
+          <h2>Unit Tip &amp; Quick Controls</h2>
+          <div id="unitTipBox" style="font-size:13px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:8px 10px; margin-bottom:8px;">
+            <strong>Lines &amp; Perpendiculars:</strong> Plot 2 points for the Blue Line and 2 points for the Red Line. Compare their slopes to check for parallel or opposite reciprocal slopes.
+          </div>
+          <ul class="quick-list">
+            <li><strong>Blue / Red Line:</strong> Click 2 points to draw a full line across the grid.</li>
+            <li><strong>Segment / Polygon:</strong> Click vertices to build triangles, rectangles, or transformations. Click <em>Finish Polygon</em> (or click the first point again) to close a shape.</li>
+            <li><strong>Circle:</strong> Click the <strong>center</strong> first, then click a point on the edge to set the radius.</li>
+            <li><strong>Drag / Move:</strong> Drag any point or vertex with your mouse to adjust in real time.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("graphCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let range = 8;
+    let currentTool = "line1";
+    let items = []; // { type: 'line1'|'line2'|'segment'|'polygon'|'circle'|'dot', pts: [{x,y},...], closed?: bool }
+    let draggingHandle = null; // { itemIndex, ptIndex }
+
+    const toolHints = {
+      line1: "Click 2 points to draw the Blue Line",
+      line2: "Click 2 points to draw the Red Line",
+      segment: "Click 2 endpoints to draw a Segment",
+      polygon: "Click vertices in order; click 'Finish Polygon' or first vertex to close",
+      circle: "Click the Circle Center first, then click a point on the Circle",
+      dot: "Click anywhere on the grid to plot a Point (great for scatterplots)",
+      move: "Click and drag any circle/vertex to move it"
+    };
+
+    const unitTips = {
+      lines: "<strong>Unit 3 (Lines &amp; Perpendiculars):</strong> Plot 2 points for the Blue Line and 2 points for the Red Line. Compare their slopes to verify equal slopes (parallel) or opposite reciprocal slopes (perpendicular).",
+      scatter: "<strong>Unit 3.3 (Scatterplots &amp; Best Fit):</strong> Use <em>Plot Point</em> to place your data coordinates, then use <em>Blue Line</em> to position a line of best fit through the middle of the data.",
+      systems: "<strong>Unit 3.4 (Systems by Graphing):</strong> Graph Equation 1 with <em>Blue Line</em> and Equation 2 with <em>Red Line</em> to find where the two lines intersect.",
+      geometry: "<strong>Unit 5 &amp; 8 (Triangles, Polygons &amp; Distance):</strong> Use <em>Polygon</em> or <em>Segment</em> to plot vertices. Turn on <em>Show segment lengths &amp; slopes</em> above the grid to check side lengths and right angles.",
+      transform: "<strong>Unit 6 (Transformations):</strong> Build your pre-image with <em>Polygon</em>, then build the reflected, translated, or dilated image (or use <em>Drag / Move</em>) to compare coordinates.",
+      circles: "<strong>Unit 7 (Circles):</strong> Select <em>Circle</em>, click the center (h, k), and click a point on the circle to visualize the radius r."
+    };
+
+    function updateUnitTip() {
+      const val = document.getElementById("unitTopic").value;
+      document.getElementById("unitTipBox").innerHTML = unitTips[val] || unitTips.lines;
+      if (val === "geometry" || val === "circles") {
+        document.getElementById("showLengths").checked = true;
+        render();
+      }
+    }
+
+    function setTool(tool, btn) {
+      const last = items[items.length - 1];
+      if (last && last.type === "polygon" && !last.closed) {
+        if (last.pts.length >= 3) last.closed = true;
+        else items.pop();
+      }
+
+      currentTool = tool;
+      draggingHandle = null;
+      document.querySelectorAll("#toolbar button[data-tool]").forEach(b => b.className = "btn");
+      if (tool === "line1") btn.className = "btn active-blue";
+      if (tool === "line2") btn.className = "btn active-red";
+      if (tool === "segment") btn.className = "btn active-purple";
+      if (tool === "polygon") btn.className = "btn active-teal";
+      if (tool === "circle") btn.className = "btn active-amber";
+      if (tool === "dot") btn.className = "btn active-green";
+      if (tool === "move") btn.className = "btn active-move";
+
+      document.getElementById("toolHint").textContent = toolHints[tool] || "";
+      document.getElementById("finishPolyBtn").style.display = tool === "polygon" ? "inline-block" : "none";
+      canvas.style.cursor = tool === "move" ? "grab" : "crosshair";
+      render();
+    }
+
+    function finishPolygon() {
+      const last = items[items.length - 1];
+      if (last && last.type === "polygon" && !last.closed) {
+        if (last.pts.length >= 3) {
+          last.closed = true;
+        } else {
+          items.pop();
+        }
+        render();
+      }
+    }
+
+    function changeRange() {
+      range = parseInt(document.getElementById("gridRange").value, 10);
+      render();
+    }
+
+    function getMetrics() {
+      const pad = 34;
+      const size = canvas.width - pad * 2;
+      const span = range * 2;
+      const step = size / span;
+      return { pad, size, span, step };
+    }
+
+    function toCanvas(x, y) {
+      const { pad, step } = getMetrics();
+      return {
+        cx: pad + (x + range) * step,
+        cy: pad + (range - y) * step
+      };
+    }
+
+    function snapFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const { pad, step } = getMetrics();
+      const snapInc = parseFloat(document.getElementById("snapMode").value) || 1;
+      const rawX = (px - pad) / step - range;
+      const rawY = range - (py - pad) / step;
+      const gx = Math.round(rawX / snapInc) * snapInc;
+      const gy = Math.round(rawY / snapInc) * snapInc;
+      return {
+        x: Math.max(-range, Math.min(range, Number(gx.toFixed(2)))),
+        y: Math.max(-range, Math.min(range, Number(gy.toFixed(2)))),
+        px,
+        py
+      };
+    }
+
+    function findNearestHandle(px, py) {
+      let best = null;
+      let bestDist = 14;
+      items.forEach((item, i) => {
+        item.pts.forEach((pt, j) => {
+          const c = toCanvas(pt.x, pt.y);
+          const d = Math.hypot(c.cx - px, c.cy - py);
+          if (d <= bestDist) {
+            bestDist = d;
+            best = { itemIndex: i, ptIndex: j };
+          }
+        });
+      });
+      return best;
+    }
+
+    canvas.addEventListener("mousedown", e => {
+      const snap = snapFromEvent(e);
+      if (currentTool === "move") {
+        const hit = findNearestHandle(snap.px, snap.py);
+        if (hit) {
+          draggingHandle = hit;
+          canvas.style.cursor = "grabbing";
+        }
+        return;
+      }
+
+      const pt = { x: snap.x, y: snap.y };
+      if (currentTool === "dot") {
+        items.push({ type: "dot", pts: [pt] });
+      } else if (currentTool === "polygon") {
+        const last = items[items.length - 1];
+        if (last && last.type === "polygon" && !last.closed) {
+          const first = last.pts[0];
+          if (last.pts.length >= 3 && first.x === pt.x && first.y === pt.y) {
+            last.closed = true;
+          } else {
+            const prev = last.pts[last.pts.length - 1];
+            if (prev.x !== pt.x || prev.y !== pt.y) last.pts.push(pt);
+          }
+        } else {
+          items.push({ type: "polygon", pts: [pt], closed: false });
+        }
+      } else {
+        const last = items[items.length - 1];
+        if (last && last.type === currentTool && last.pts.length === 1) {
+          if (last.pts[0].x !== pt.x || last.pts[0].y !== pt.y) {
+            last.pts.push(pt);
+          }
+        } else {
+          items.push({ type: currentTool, pts: [pt] });
+        }
+      }
+      render();
+    });
+
+    canvas.addEventListener("mousemove", e => {
+      const snap = snapFromEvent(e);
+      document.getElementById("cursorPos").textContent = `Cursor: (${snap.x}, ${snap.y})`;
+
+      if (draggingHandle) {
+        items[draggingHandle.itemIndex].pts[draggingHandle.ptIndex] = { x: snap.x, y: snap.y };
+        render();
+      } else if (currentTool === "move") {
+        const hit = findNearestHandle(snap.px, snap.py);
+        canvas.style.cursor = hit ? "grab" : "default";
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (draggingHandle) {
+        draggingHandle = null;
+        if (currentTool === "move") canvas.style.cursor = "grab";
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      document.getElementById("cursorPos").textContent = "Hover over grid to see (x, y)";
+    });
+
+    function undoLast() {
+      items.pop();
+      render();
+    }
+
+    function clearAll() {
+      items = [];
+      render();
+    }
+
+    function drawMidLabel(c1, c2, text, color) {
+      const mx = (c1.cx + c2.cx) / 2;
+      const my = (c1.cy + c2.cy) / 2;
+      ctx.font = "bold 11px Arial";
+      const w = ctx.measureText(text).width + 8;
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fillRect(mx - w / 2, my - 9, w, 17);
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, mx, my);
+    }
+
+    function render() {
+      const { pad, size, span, step } = getMetrics();
+      const showCoords = document.getElementById("showCoords").checked;
+      const showLengths = document.getElementById("showLengths").checked;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grid lines
+      for (let i = 0; i <= span; i++) {
+        const val = -range + i;
+        const pos = pad + i * step;
+        ctx.strokeStyle = val === 0 ? "#1e293b" : (val % 5 === 0 ? "#cbd5e1" : "#e2e8f0");
+        ctx.lineWidth = val === 0 ? 2 : 1;
+
+        ctx.beginPath();
+        ctx.moveTo(pos, pad);
+        ctx.lineTo(pos, pad + size);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pad, pos);
+        ctx.lineTo(pad + size, pos);
+        ctx.stroke();
+      }
+
+      // Axis labels
+      const origin = toCanvas(0, 0);
+      ctx.fillStyle = "#334155";
+      ctx.font = "12px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const labelStep = range <= 6 ? 1 : 2;
+      for (let v = -range; v <= range; v += labelStep) {
+        if (v === 0) continue;
+        const p = toCanvas(v, 0);
+        ctx.fillText(String(v), p.cx, origin.cy + 5);
+      }
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let v = -range; v <= range; v += labelStep) {
+        if (v === 0) continue;
+        const p = toCanvas(0, v);
+        ctx.fillText(String(v), origin.cx - 6, p.cy);
+      }
+      ctx.font = "bold 13px Arial";
+      ctx.textAlign = "left";
+      ctx.fillText("x", pad + size + 8, origin.cy);
+      ctx.textAlign = "center";
+      ctx.fillText("y", origin.cx, pad - 14);
+
+      // Items
+      items.forEach(item => {
+        const color = item.type === "line1" ? "#2563eb"
+                    : item.type === "line2" ? "#dc2626"
+                    : item.type === "segment" ? "#7c3aed"
+                    : item.type === "polygon" ? "#0d9488"
+                    : item.type === "circle" ? "#d97706"
+                    : "#059669";
+
+        if ((item.type === "line1" || item.type === "line2" || item.type === "segment") && item.pts.length === 2) {
+          const c1 = toCanvas(item.pts[0].x, item.pts[0].y);
+          const c2 = toCanvas(item.pts[1].x, item.pts[1].y);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(pad, pad, size, size);
+          ctx.clip();
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.75;
+          ctx.beginPath();
+          if (item.type === "segment") {
+            ctx.moveTo(c1.cx, c1.cy);
+            ctx.lineTo(c2.cx, c2.cy);
+          } else {
+            const dx = c2.cx - c1.cx;
+            const dy = c2.cy - c1.cy;
+            const len = Math.hypot(dx, dy);
+            if (len > 0) {
+              const ux = dx / len;
+              const uy = dy / len;
+              ctx.moveTo(c1.cx - ux * 1000, c1.cy - uy * 1000);
+              ctx.lineTo(c1.cx + ux * 1000, c1.cy + uy * 1000);
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          if (showLengths && item.type === "segment") {
+            const d = Math.hypot(item.pts[1].x - item.pts[0].x, item.pts[1].y - item.pts[0].y).toFixed(2);
+            drawMidLabel(c1, c2, `d=${d}`, color);
+          }
+        }
+
+        if (item.type === "polygon" && item.pts.length >= 2) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(pad, pad, size, size);
+          ctx.clip();
+
+          ctx.beginPath();
+          item.pts.forEach((pt, idx) => {
+            const c = toCanvas(pt.x, pt.y);
+            if (idx === 0) ctx.moveTo(c.cx, c.cy);
+            else ctx.lineTo(c.cx, c.cy);
+          });
+          if (item.closed) {
+            ctx.closePath();
+            ctx.fillStyle = "rgba(13, 148, 136, 0.14)";
+            ctx.fill();
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+
+          if (showLengths) {
+            const limit = item.closed ? item.pts.length : item.pts.length - 1;
+            for (let i = 0; i < limit; i++) {
+              const a = item.pts[i];
+              const b = item.pts[(i + 1) % item.pts.length];
+              const ca = toCanvas(a.x, a.y);
+              const cb = toCanvas(b.x, b.y);
+              const d = Math.hypot(b.x - a.x, b.y - a.y).toFixed(2);
+              drawMidLabel(ca, cb, d, color);
+            }
+          }
+        }
+
+        if (item.type === "circle" && item.pts.length === 2) {
+          const cc = toCanvas(item.pts[0].x, item.pts[0].y);
+          const ce = toCanvas(item.pts[1].x, item.pts[1].y);
+          const rPx = Math.hypot(ce.cx - cc.cx, ce.cy - cc.cy);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(pad, pad, size, size);
+          ctx.clip();
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cc.cx, cc.cy, rPx, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(cc.cx, cc.cy);
+          ctx.lineTo(ce.cx, ce.cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          if (showLengths) {
+            const rUnits = Math.hypot(item.pts[1].x - item.pts[0].x, item.pts[1].y - item.pts[0].y).toFixed(2);
+            drawMidLabel(cc, ce, `r=${rUnits}`, color);
+          }
+        }
+
+        // Vertices / dots
+        item.pts.forEach(pt => {
+          const c = toCanvas(pt.x, pt.y);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(c.cx, c.cy, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          if (showCoords) {
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 11px Arial";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "bottom";
+            ctx.fillText(`(${pt.x},${pt.y})`, c.cx + 7, c.cy - 4);
+          }
+        });
+      });
+
+      // Highlight system intersection if Blue & Red lines both exist
+      const blueLine = [...items].reverse().find(it => it.type === "line1" && it.pts.length === 2);
+      const redLine = [...items].reverse().find(it => it.type === "line2" && it.pts.length === 2);
+      if (blueLine && redLine) {
+        const p1 = blueLine.pts[0], p2 = blueLine.pts[1], p3 = redLine.pts[0], p4 = redLine.pts[1];
+        const denom = (p1.x - p2.x) * (p3.y - p4.y) - (p1.y - p2.y) * (p3.x - p4.x);
+        if (Math.abs(denom) >= 1e-9) {
+          const ix = ((p1.x * p2.y - p1.y * p2.x) * (p3.x - p4.x) - (p1.x - p2.x) * (p3.x * p4.y - p3.y * p4.x)) / denom;
+          const iy = ((p1.x * p2.y - p1.y * p2.x) * (p3.y - p4.y) - (p1.y - p2.y) * (p3.x * p4.y - p3.y * p4.x)) / denom;
+          if (Math.abs(ix) <= range && Math.abs(iy) <= range) {
+            const ci = toCanvas(ix, iy);
+            ctx.fillStyle = "#0f766e";
+            ctx.beginPath();
+            ctx.arc(ci.cx, ci.cy, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function safeSlug() {
+      const n = (document.getElementById("studentName").value || "Student").trim();
+      const p = (document.getElementById("problemNum").value || "Graph").trim();
+      return `${n}_${p}`.replace(/[^a-zA-Z0-9_-]+/g, "_");
+    }
+
+    function downloadPNG() {
+      const link = document.createElement("a");
+      link.download = `Algebra1B_${safeSlug()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function downloadWorkspaceHTML() {
+      document.querySelectorAll("input").forEach(inp => inp.setAttribute("value", inp.value));
+      document.querySelectorAll("select").forEach(sel => {
+        Array.from(sel.options).forEach(opt => {
+          if (opt.value === sel.value) opt.setAttribute("selected", "selected");
+          else opt.removeAttribute("selected");
+        });
+      });
+
+      const clone = document.documentElement.cloneNode(true);
+      const origCanvas = document.getElementById("graphCanvas");
+      const cloneCanvas = clone.querySelector("#graphCanvas");
+      if (origCanvas && cloneCanvas) {
+        const img = document.createElement("img");
+        img.src = origCanvas.toDataURL("image/png");
+        img.style.border = "1px solid #94a3b8";
+        img.style.display = "block";
+        cloneCanvas.parentNode.replaceChild(img, cloneCanvas);
+      }
+
+      const blob = new Blob(["<!DOCTYPE html>\n" + clone.outerHTML], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Algebra1B_${safeSlug()}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    render();
+  </script>
+</body>
+</html>
