@@ -220,6 +220,12 @@
       </div>
     </div>
 
+    <section id="linkedProblem" class="panel-box" hidden style="margin-bottom:14px;" aria-live="polite">
+      <h2 id="linkedProblemTitle">Graphing problem</h2>
+      <p id="linkedProblemText" style="font-size:18px;font-weight:bold;margin:8px 0;white-space:pre-wrap;"></p>
+      <p style="font-size:14px;margin:6px 0;">Use Blue Line for the original equation and Red Line for your perpendicular line. Plot two points for each line. Download your graph when finished.</p>
+    </section>
+
     <div class="main-grid">
       <div class="board-card">
         <div class="toolbar" id="toolbar">
@@ -730,6 +736,24 @@
       URL.revokeObjectURL(url);
     }
 
+    // Worksheet links can supply a problem label and its instructions.
+    // Text is displayed literally; it never executes as HTML or script.
+    function loadLinkedProblem() {
+      const params = new URLSearchParams(window.location.search);
+      const problem = (params.get("problem") || "").trim().slice(0, 40);
+      const prompt = (params.get("prompt") || "").trim().slice(0, 1000);
+      if (!problem || !prompt) return;
+      document.getElementById("problemNum").value = problem;
+      document.getElementById("linkedProblemTitle").textContent = "Worksheet — " + problem;
+      document.getElementById("linkedProblemText").textContent = prompt;
+      document.getElementById("linkedProblem").hidden = false;
+      document.getElementById("unitTopic").value = "lines";
+      document.getElementById("gridRange").value = "10";
+      changeRange();
+      updateUnitTip();
+    }
+
+    loadLinkedProblem();
     render();
   </script>
 </body>
