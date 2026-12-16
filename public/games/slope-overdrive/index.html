@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#070b19">
 <title>Slope: Overdrive — Midnight Circuit</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="renderer.js"></script>
+<script defer src="renderer.js?v=rocket1"></script>
 <script defer src="audio.js"></script>
-<script defer src="game.js"></script>
+<script defer src="game.js?v=rocket1"></script>
 </head>
 <body>
 <main id="cabinet" aria-label="Slope: Overdrive — Midnight Circuit">
@@ -21,7 +21,7 @@
     <div><label for="health">HEALTH</label><progress id="health" max="100" value="100"></progress><span>♥</span></div>
     <div><label for="nitro">NITRO</label><progress id="nitro" max="100" value="55"></progress><span>ϟ</span></div>
   </div>
-  <div class="scoring"><div id="drift" hidden>DRIFT <strong>x1</strong></div><div id="alert"></div><span>SCORE</span><strong id="score">000000</strong></div>
+  <div class="scoring"><div id="drift" hidden>DRIFT <strong>x1</strong></div><div id="alert"></div><small id="rocket-status" style="display:block;color:#ffcc88">F · ROCKET READY</small><span>SCORE</span><strong id="score">000000</strong></div>
   <div id="countdown" aria-live="polite"></div>
 </div>
 <div class="utilities">
@@ -31,7 +31,7 @@
 </div>
 <div id="touch" hidden aria-label="Touch controls">
   <div><button data-key="ArrowLeft" aria-label="Steer left">◀</button><button data-key="ArrowRight" aria-label="Steer right">▶</button></div>
-  <div><button data-key="ArrowDown">Brake</button><button data-key="ShiftLeft">Drift</button><button data-key="Space">Nitro</button></div>
+  <div><button data-key="ArrowDown">Brake</button><button data-key="ShiftLeft">Drift</button><button data-key="Space">Nitro</button><button data-key="KeyF">Rocket</button></div>
 </div>
 <section id="title" class="overlay">
   <div class="title-card">
@@ -47,7 +47,7 @@
     <header><p class="eyebrow">MIDNIGHT CIRCUIT</p><h2>Race setup</h2></header>
     <fieldset><legend>Choose your car</legend><div id="cars" class="choices"></div></fieldset>
     <fieldset><legend>Choose your track</legend><div id="tracks" class="choices"></div></fieldset>
-    <p class="hint">Auto-throttle · A / D or ← / → steer · S / ↓ brake · W / ↑ accelerate · Shift drift · Space nitro</p>
+    <p class="hint">Auto-throttle · A / D or ← / → steer · S / ↓ brake · W / ↑ accelerate · Shift drift · Space nitro · F rocket</p>
     <footer><button data-action="title">Back</button><button class="primary" id="start">Start race ↗</button></footer>
   </div>
 </section>
