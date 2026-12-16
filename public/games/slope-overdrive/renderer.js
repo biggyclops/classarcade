@@ -5,6 +5,10 @@ class CircuitRenderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.particles = [];
+    this.glowSprites = new Map();
+    this.quality = 1;
+    this.frameAverage = 16.67;
+    this.sprayClock = 0;
     let seed = 74281;
     const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
     this.buildings = Array.from({length: 3}, (_, layer) =>
@@ -21,7 +25,7 @@ class CircuitRenderer {
 
   resize() {
     const {clientWidth: w, clientHeight: h} = this.canvas;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     this.canvas.width = Math.max(1, Math.round(w*dpr));
     this.canvas.height = Math.max(1, Math.round(h*dpr));
     this.h = 780;
@@ -46,11 +50,16 @@ class CircuitRenderer {
 
   glow(x,y,r,color) {
     const c = this.ctx;
-    const g = c.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,color);
-    g.addColorStop(1,'transparent');
-    c.fillStyle=g;
-    c.fillRect(x-r,y-r,r*2,r*2);
+    if (!(r>0)) return;
+    let sprite=this.glowSprites.get(color);
+    if(!sprite){
+      if(this.glowSprites.size>=96) this.glowSprites.clear();
+      sprite=document.createElement('canvas');sprite.width=sprite.height=96;
+      const sc=sprite.getContext('2d'), g=sc.createRadialGradient(48,48,0,48,48,48);
+      g.addColorStop(0,color);g.addColorStop(1,'transparent');
+      sc.fillStyle=g;sc.fillRect(0,0,96,96);this.glowSprites.set(color,sprite);
+    }
+    c.drawImage(sprite,x-r,y-r,r*2,r*2);
   }
 
   backdrop(s, time) {
@@ -79,17 +88,26 @@ class CircuitRenderer {
         c.fillStyle=palettes[layer]; c.fillRect(x,y,b.w,h);
         c.fillStyle='#5c87b635'; c.fillRect(x,y, b.w, 2);
         c.fillStyle='#050d207d'; c.fillRect(x+b.w*.78,y,b.w*.22,h);
+        if(layer>0){
+          c.fillStyle='#6c9cc21b';c.fillRect(x+2,y+3,3,h-3);
+          c.fillStyle='#050a1555';
+          for(let floor=24;floor<h;floor+=36)c.fillRect(x,y+floor,b.w,2);
+        }
         if (b.antenna) {
           c.fillStyle='#263c61'; c.fillRect(x+b.w*.53,y-13,2,13);
           c.fillStyle='#f35688'; c.fillRect(x+b.w*.53,y-14,2,2);
         }
         const cols=Math.max(2,Math.floor(b.w/(layer===2?13:9)));
         const rows=Math.floor(h/(layer===2?11:8));
-        for (let j=0;j<rows;j++) for(let k=0;k<cols;k++) {
-          const lit=b.windows[(j*cols+k)%110];
-          if (lit<.49) continue;
-          c.fillStyle=lit>.92?'#ffdc9fc9':layer===0?'#81c3e06b':'#a6d9ea9c';
-          c.fillRect(x+4+k*(b.w-8)/cols,y+7+j*(layer===2?11:8),layer===2?5:3,layer===2?3:2);
+        for(const warm of [false,true]){
+          c.fillStyle=warm?'#ffdc9fc9':layer===0?'#81c3e06b':'#a6d9ea9c';
+          c.beginPath();
+          for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
+            const lit=b.windows[(j*cols+k)%110];
+            if(lit<.49||(lit>.92)!==warm)continue;
+            c.rect(x+4+k*(b.w-8)/cols,y+7+j*(layer===2?11:8),layer===2?5:3,layer===2?3:2);
+          }
+          c.fill();
         }
         if (layer===2 && b.sign) {
           const sx=x+b.w*.61, sy=y+18;
@@ -133,12 +151,25 @@ class CircuitRenderer {
     const c=this.ctx;
     const first=Math.floor((s.distance+9)/4)*4;
     const last=first+380;
+    let b=this.projection(s,last-s.distance+4);
     for(let at=last;at>=first;at-=4){
       const near=at-s.distance;
-      const a=this.projection(s,near), b=this.projection(s,near+4);
+      const a=this.projection(s,near);
       const stripe=Math.floor(at/4);
       
       this.ribbon(stripe%2===0?'#161e34':'#172035',a,b,-1,1);
+      if(near<155){
+        this.ribbon('#0b13252a',a,b,-.76,-.57);
+        this.ribbon('#0b13252a',a,b,.57,.76);
+        if(stripe%2===0&&this.quality>.6){
+          const grain=Math.sin(stripe*32.17)*.83;
+          this.ribbon('#a2bed517',a,b,grain,grain+.027);
+        }
+        if(stripe%5===0){
+          const lane=Math.sin(stripe*3.71)*.7;
+          this.ribbon('#83b7dc22',a,b,lane-.065,lane+.065);
+        }
+      }
       for (const side of [-1,1]) {
         const left=Math.min(side,side*1.1),right=Math.max(side,side*1.1);
         this.ribbon('#172941',a,b,left,right,64);
@@ -167,13 +198,15 @@ class CircuitRenderer {
         this.ribbon('#c6c6912b',a,b,side*.68-.11,side*.68+.11);
         c.fillStyle='#fff4c7';c.fillRect(lx-14*k,ly-3*k,28*k,5*k);
       }
+      b=a;
     }
   }
 
   vehicle(x,y,size,paint,kind,roll,boost,brake,time,yaw=0,launcher=false) {
     const c=this.ctx,p=this.polygon.bind(this);
     c.save();c.translate(x,y);c.scale(size,size);c.rotate(roll);
-    c.fillStyle='#030711b8';c.beginPath();c.ellipse(0,3,112,19,0,0,Math.PI*2);c.fill();
+    c.save();c.scale(1,.22);this.glow(0,12,126,'#020510c8');c.restore();
+    c.fillStyle='#0307118a';c.beginPath();c.ellipse(0,3,98,10,0,0,Math.PI*2);c.fill();
     if(kind==='truck'){
       p('#09101e',-83,-113,83,-113,76,6,-75,6);
       p(this.gradient(0,-144,0,-14,['#5a6884','#2c3c54','#131d31']),-84,-143,77,-143,82,-18,-86,-18);
@@ -211,6 +244,11 @@ class CircuitRenderer {
     p('#0b1629',-94,-43,95,-43,89,-19,-88,-18);
     p('#3d5c81',-93,-22,91,-22,84,-13,-85,-12);
     p('#092039',-80,-7,80,-7,72,1,-71,1);
+    p('#759dbb35',-99,-49,-74,-61,-60,-60,-82,-47);
+    p('#759dbb35',98,-49,74,-61,60,-60,82,-47);
+    p('#8bd0ee30',-51+shift,-97,34+shift,-98,28+shift,-95,-48+shift,-94);
+    c.fillStyle='#0a1423';c.fillRect(-39,-26,78,8);
+    c.fillStyle='#56718b';for(let i=-34;i<35;i+=8)c.fillRect(i,-24,4,3);
     c.fillStyle='#b8d5df';c.fillRect(-16,-21,32,10);
     c.fillStyle='#27465f';c.fillRect(-13,-18,26,2);
     if(sport) {
@@ -262,8 +300,12 @@ class CircuitRenderer {
 
   effects(s,x,y,size,dt) {
     const c=this.ctx;
-    if(s.drift && dt>0) for(const side of [-1,1]){
-      this.particles.push({x:x+side*82*size,y:y-5,vx:side*30+(Math.random()-.5)*55,vy:90,life: .55+Math.random()*.35,r:7+Math.random()*11});
+    this.sprayClock+=dt;
+    if(dt>0&&this.sprayClock>(s.drift?.025:.065)/this.quality){
+      this.sprayClock=0;
+      if(s.speed>45&&this.particles.length<100)for(const side of [-1,1]){
+        this.particles.push({x:x+side*82*size,y:y-5,vx:side*(s.drift?36:12)+(Math.random()-.5)*32,vy:55+s.speed*.18,life:s.drift?.55+Math.random()*.3:.35+Math.random()*.18,r:5+Math.random()*9});
+      }
     }
     this.particles=this.particles.filter(p=>p.life>0);
     for(const p of this.particles){
@@ -277,10 +319,17 @@ class CircuitRenderer {
 
   draw(s,time,dt) {
     const c=this.ctx,w=this.w,h=this.h;
+    if(dt>0){
+      this.frameAverage=this.frameAverage*.96+Math.min(100,dt*1000)*.04;
+      if(this.frameAverage>20)this.quality=Math.max(.55,this.quality-.006);
+      else if(this.frameAverage<17.5)this.quality=Math.min(1,this.quality+.003);
+    }
     this.horizon=h*.425;
     c.setTransform(this.canvas.width/w,0,0,this.canvas.height/h,0,0);
     this.backdrop(s,time);
     this.road(s);
+    // Low-contrast horizon haze, reused from the glow sprite cache.
+    c.save();c.globalAlpha=.48;this.glow(w*.5,this.horizon+16,w*.40,'#8aafcd32');c.restore();
     const vehicles=[...s.traffic,...s.rivals]
       .map(car=>({car,z:car.distance-s.distance+25}))
       .filter(({z})=>z>=14&&z<375)
@@ -295,10 +344,11 @@ class CircuitRenderer {
     }
     // Player and traffic share the exact same depth projection and car scale.
     const playerProjection=this.projection(s,25);
-    const [playerX,playerY]=this.edge(playerProjection,s.x);
+    const [playerX,baseY]=this.edge(playerProjection,s.x);
+    const playerY=Math.min(h-88,baseY+105);
     const size=playerProjection.scale*.84;
     this.glow(playerX,playerY,130*size,s.boost?'#00eaff6d':'#16aaff39');
-    this.vehicle(playerX,playerY,size,s.paint,'sport',s.steer*.075+s.slip*.032,s.boost,s.braking,time,s.slip*.52+s.steer*.23,true);
+    this.vehicle(playerX,playerY,size,s.paint,'sport',s.steer*.075+s.slip*.032,s.boost,s.braking,time,s.slip*.52+s.steer*.23,!s.launcherHidden);
     for(const rocket of (s.rockets||[])){
       const z=rocket.distance-s.distance+25;
       if(z<14||z>=375)continue;
@@ -317,15 +367,32 @@ class CircuitRenderer {
       const z=blast.distance-s.distance+25;
       if(z<14||z>=375)continue;
       const q=this.projection(s,z),[x,y]=this.edge(q,blast.x,35);
-      const progress=1-blast.life/.65, radius=(22+progress*80)*q.scale;
-      c.save();c.globalAlpha=Math.max(0,blast.life/.65);
-      this.glow(x,y,radius,'#ff682ddb');
+      const age=Math.max(0,(blast.duration||1.6)-blast.life), t=Math.min(1,age/(blast.duration||1.6)), k=q.scale;
+      const radius=(20+Math.min(age,.48)*155)*k;
+      c.save();
+      c.globalAlpha=Math.max(0,1-age/.48);
+      this.glow(x,y,radius*1.5,'#ff682ddb');
       this.glow(x,y,radius*.55,'#fff4a8');
-      for(let i=0;i<12;i++){
-        const a=i*Math.PI/6;
-        c.strokeStyle=i%2?'#ffe1a3':'#ff853b';c.lineWidth=Math.max(1,2*q.scale);
-        c.beginPath();c.moveTo(x+Math.cos(a)*radius*.45,y+Math.sin(a)*radius*.45);
-        c.lineTo(x+Math.cos(a)*radius,y+Math.sin(a)*radius);c.stroke();
+      // Stable debris trajectories and expanding smoke, no per-frame random flicker.
+      for(let i=0;i<Math.floor(9*this.quality);i++){
+        const a=i*2.399+blast.distance*.13;
+        const r=(14+age*39+i*3)*k;
+        c.globalAlpha=(1-t)*.72;
+        this.glow(x+Math.cos(a)*r,y-((age*35)+Math.sin(a)*r*.5/k)*k,(22+age*43)*k,i%2?'#77838c8f':'#28313dc9');
+      }
+      for(let i=0;i<Math.floor(14*this.quality);i++){
+        const a=i*2.399+blast.distance*.19, v=45+(i%7)*17;
+        const px=x+Math.cos(a)*v*age*k, py=y-(25+Math.abs(Math.sin(a))*95)*age*k+64*age*age*k;
+        c.globalAlpha=(1-t)*.95;c.save();c.translate(px,py);c.rotate(a+age*(3+i%4));
+        if(i%4===0){
+          c.fillStyle='#101724';c.beginPath();c.arc(0,0,9*k,0,Math.PI*2);c.fill();
+          c.strokeStyle='#9caab5';c.lineWidth=Math.max(.7,2*k);c.beginPath();c.arc(0,0,4*k,0,Math.PI*2);c.stroke();
+        }else{
+          c.fillStyle=i%3===0?'#b6c3d1':blast.paint||'#677e98';c.fillRect(-7*k,-3*k,14*k,6*k);
+          c.fillStyle='#d1e9f04c';c.fillRect(-7*k,-3*k,14*k,1.5*k);
+        }
+        c.restore();
+        if(age<.55){c.globalAlpha=1-age/.55;this.glow(px,py,5*k,'#ffb966d0');}
       }
       c.restore();
     }
@@ -334,7 +401,7 @@ class CircuitRenderer {
     for(let layer=0;layer<3;layer++){
       c.strokeStyle=['#9bb9e126','#aecaf342','#c2dbff62'][layer];
       c.beginPath();
-      for(let i=layer;i<this.rain.length;i+=3){
+      for(let i=layer;i<Math.floor(this.rain.length*this.quality);i+=3){
         const [rx,ry,k]=this.rain[i];
         const x=((rx*w-time*(85+60*k)-s.steer*18)%(w+80)+(w+80))%(w+80);
         const y=((ry*h+time*(420+590*k))%h+h)%h;
@@ -342,6 +409,8 @@ class CircuitRenderer {
       }
       c.stroke();
     }
+    // Screen-space vignette helps the bright cars and wet road read consistently.
+    c.save();c.translate(w/2,h/2);c.scale(w/h,1);this.glow(0,0,h*.64,'#192e4610');c.restore();
     if(s.hitFlash>0){
       c.strokeStyle='rgba(255,48,85,'+Math.min(.75,s.hitFlash*2)+')';c.lineWidth=12;c.strokeRect(4,4,w-8,h-8);
     }
