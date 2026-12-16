@@ -1,0 +1,11 @@
+{
+  "title": "ClassArcade Kart Racing",
+  "short": "KART RACING",
+  "genre": "Kart racing",
+  "skill": "Racing strategy and vehicle setup",
+  "description": "Choose a kart and character, customize the ride, pick your track and weather, then race with boosts, jumps, wildlife, and a winners circle.",
+  "color": "#ffbf45",
+  "time": "5–10 min",
+  "classroom": [],
+  "cover": "cover.svg"
+}
