@@ -46,7 +46,7 @@
       track:route,car,rivals,paint:car.paint,x:0,steer:0,slip:0,distance:0,speed:preview?145:0,
       slipScore:0,drift:false,boost:false,braking:false,health:100,nitro:60,score:0,combo:1,
       elapsed:0,countdown:3,go:0,hitFlash:0,immune:0,nearMisses:0,peakCombo:1,
-      alert:'',alertTime:0,nextTraffic:245,
+      alert:'',alertTime:0,nextTraffic:245,rockets:[],blasts:[],rocketCooldown:0,cleared:0,
       traffic:[makeTraffic(92,.62,'truck'),makeTraffic(61,-.62,'sedan'),makeTraffic(168,0,'sedan')]
     };
   }
@@ -201,6 +201,36 @@
 
   const held=(...codes)=>codes.some(code=>keys.has(code)||[...pointers.values()].some(button=>button.dataset.key===code));
 
+  // Arcade-only projectiles; traffic obstacles are removed on impact.
+  function rocketStep(s,dt){
+    s.rocketCooldown=Math.max(0,s.rocketCooldown-dt);
+    for(const b of s.blasts) b.life-=dt;
+    s.blasts=s.blasts.filter(b=>b.life>0);
+    if(held('KeyF')&&s.rocketCooldown<=0){
+      s.rocketCooldown=.85;
+      s.rockets.push({x:s.x,distance:s.distance+3,age:0,life:1.8});
+      audio.cue(180,.13);
+    }
+    for(const rocket of s.rockets){
+      const previous=rocket.distance;
+      rocket.age+=dt;
+      rocket.life-=dt;
+      rocket.distance+=180*dt;
+      const hit=s.traffic.filter(car=>!car.destroyed&&car.distance>=s.distance&&Math.abs(car.x-rocket.x)<.24&&car.distance>=previous-3&&car.distance<=rocket.distance+3).sort((a,b)=>a.distance-b.distance)[0];
+      if(hit){
+        hit.destroyed=true;
+        rocket.life=0;
+        s.blasts.push({x:hit.x,distance:hit.distance,life:.65});
+        s.cleared++;
+        s.score+=750;
+        flash('TRAFFIC CLEARED +750');
+        audio.impact();
+      }
+    }
+    s.traffic=s.traffic.filter(car=>!car.destroyed);
+    s.rockets=s.rockets.filter(rocket=>rocket.life>0&&rocket.distance-s.distance<330);
+  }
+
   function step(dt){
     const s=state;
     if(s.countdown>0){
@@ -253,6 +283,7 @@
     s.distance=Math.min(s.track.length,s.distance+s.speed/3.6*dt);
     raceAI(s,dt);
     trafficStep(s,dt,previousDistance);
+    rocketStep(s,dt);
     if(s.health<=0||s.distance>=s.track.length) finish(s.health>0);
   }
 
@@ -273,7 +304,7 @@
     $('result-record').textContent=timeRecord&&scoreRecord?'New time and score records':timeRecord?'New best time':scoreRecord?'New high score':'Track high score · '+number(records[s.track.id].score);
     const stats=[
       [completed?'Finish time':'Race time',s.elapsed.toFixed(2)+' s'],['Score',number(score)],
-      ['Near misses',s.nearMisses],['Best drift multiplier','×'+s.peakCombo],['Health',Math.ceil(s.health)+'%']
+      ['Near misses',s.nearMisses],['Traffic cleared',s.cleared],['Best drift multiplier','×'+s.peakCombo],['Health',Math.ceil(s.health)+'%']
     ];
     $('result-stats').replaceChildren(...stats.flatMap(([label,value])=>{
       const dt=document.createElement('dt'),dd=document.createElement('dd');
@@ -292,13 +323,15 @@
     $('score').textContent=String(Math.floor(s.score)).padStart(6,'0');
     $('health').value=s.health;
     $('nitro').value=s.nitro;
+    const rocketStatus=$('rocket-status');
+    if(rocketStatus) rocketStatus.textContent=s.rocketCooldown>0?'ROCKET '+s.rocketCooldown.toFixed(1)+'s':'F · ROCKET READY';
     $('drift').hidden=!s.drift;
     $('drift').lastElementChild.textContent='x'+s.combo;
     $('alert').textContent=s.alertTime>0?s.alert:'';
     $('countdown').textContent=s.countdown>0?Math.ceil(s.countdown):s.go>0?'GO!':'';
   }
 
-  const controlCodes=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','ShiftLeft','ShiftRight','Space']);
+  const controlCodes=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','ShiftLeft','ShiftRight','Space','KeyF']);
   window.addEventListener('keydown',event=>{
     if(event.code==='Escape'&&!event.repeat){
       if(mode==='race') show('paused');
