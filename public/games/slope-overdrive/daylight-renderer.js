@@ -40,7 +40,7 @@ function loft(rows){
  }
  for(let r=0;r<rows.length-1;r++)for(let i=0;i<N;i++){const a=r*N+i,b=r*N+(i+1)%N;idx.push(a,b,a+N,b,b+N,a+N);}
  for(let i=1;i<N-1;i++){idx.push(0,i+1,i);const k=(rows.length-1)*N;idx.push(k,k+i,k+i+1);}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);const uv=[];for(let r=0;r<rows.length;r++)for(let i=0;i<N;i++)uv.push(i/N,r/(rows.length-1));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
 }
 export class DaylightRenderer{
  constructor(canvas){
@@ -72,7 +72,7 @@ export class DaylightRenderer{
  initMaterials(){
   const asphalt=texture(512,(c,n)=>{c.fillStyle='#555555';c.fillRect(0,0,n,n);for(let i=0;i<45000;i++){let g=42+Math.floor(rand(i*3)*75);c.fillStyle='rgb('+g+','+g+','+g+')';c.fillRect(rand(i*3+1)*n,rand(i*3+2)*n,1+rand(i+18)*2,1+rand(i+6)*2);}});
   const bump=asphalt.clone();bump.colorSpace=T.NoColorSpace;bump.needsUpdate=true;
-  this.roadMat=new T.MeshStandardMaterial({map:asphalt,bumpMap:bump,bumpScale:.024,roughness:.89,color:0xb9b9b9,side:T.DoubleSide});
+  this.roadMat=new T.MeshPhysicalMaterial({map:asphalt,bumpMap:bump,bumpScale:.024,roughness:.89,anisotropy:.18,anisotropyRotation:Math.PI/2,color:0xb9b9b9,side:T.DoubleSide});
   this.rubber=new T.MeshStandardMaterial({color:0x252629,roughness:.94,transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide});
   this.white=new T.MeshStandardMaterial({color:0xe4e0d4,roughness:.92,side:T.DoubleSide});
   const curb=texture(256,(c,n)=>{c.fillStyle='#e3e1d9';c.fillRect(0,0,n,n);c.fillStyle='#bd342b';c.fillRect(0,0,n,n/2);for(let i=0;i<2500;i++){c.fillStyle='rgba(50,40,32,.16)';c.fillRect(rand(i*2)*n,rand(i*2+1)*n,1+rand(i+13)*4,1+rand(i+9)*6);}});
@@ -81,6 +81,8 @@ export class DaylightRenderer{
   this.grass=new T.MeshStandardMaterial({map:grass,roughness:1});
   const carbon=texture(64,(c,n)=>{c.fillStyle='#20252a';c.fillRect(0,0,n,n);for(let y=0;y<n;y+=4)for(let x=0;x<n;x+=4){c.fillStyle=((x+y)/4)%2?'#353a40':'#181c20';c.fillRect(x,y,4,2);}});carbon.repeat.set(3,3);
   this.carbon=new T.MeshStandardMaterial({map:carbon,roughness:.67,metalness:.18});
+  this.flakes=texture(256,(c,n)=>{c.fillStyle='#404040';c.fillRect(0,0,n,n);for(let i=0;i<13000;i++){const g=45+Math.floor(rand(i+8)*100);c.fillStyle='rgb('+g+','+g+','+g+')';c.fillRect(rand(i*2)*n,rand(i*2+1)*n,1,1);}},false);
+  this.flakes.repeat.set(3,3);
   this.tire=new T.MeshStandardMaterial({color:0x171819,roughness:.98});
   this.metal=new T.MeshStandardMaterial({color:0xb7bdc1,metalness:.8,roughness:.25});
   this.glass=new T.MeshPhysicalMaterial({color:0x203846,metalness:.5,roughness:.13,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.2,side:T.DoubleSide});
@@ -149,7 +151,7 @@ export class DaylightRenderer{
  }
  car(kind,paint,player=false){
   const g=new T.Group();g.userData.kind=kind;
-  const body=new T.MeshPhysicalMaterial({color:paint,metalness:.42,roughness:.24,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.3});
+  const body=new T.MeshPhysicalMaterial({color:paint,metalness:.42,roughness:.6,roughnessMap:this.flakes,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.3});
   g.userData.paint=body;const brake=new T.MeshStandardMaterial({color:0x9c101a,emissive:0xff1015,emissiveIntensity:.65,roughness:.28});g.userData.brake=brake;
   const shadow=this.mesh(new T.PlaneGeometry(2.9,5.5),new T.MeshBasicMaterial({map:this.contact,transparent:true,depthWrite:false,opacity:.85,polygonOffset:true,polygonOffsetFactor:-2}),g,0,.02,0);shadow.rotation.x=-Math.PI/2;
   if(kind==='truck'){
@@ -200,9 +202,10 @@ export class DaylightRenderer{
   for(let i=0;i<s.rockets.length;i++){let g=this.projectiles[i];if(!g){g=this.mesh(new T.SphereGeometry(.11,8,6),glowMat,this.scene);this.projectiles[i]=g;}let a=s.rockets[i];this.position(g,s,a.distance,a.x);g.position.y=1.55;g.scale.set(1,1,2.8);g.visible=true;}
   for(let i=s.rockets.length;i<this.projectiles.length;i++)this.projectiles[i].visible=false;
   for(let i=0;i<s.blasts.length;i++){
-   let g=this.explosions[i];if(!g){g=new T.Group();g.userData.puffs=[];for(let j=0;j<14;j++){const o=this.mesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}),g);g.userData.puffs.push(o);}this.scene.add(g);this.explosions[i]=g;}
+   let g=this.explosions[i];if(!g){g=new T.Group();g.userData.puffs=[];for(let j=0;j<14;j++){const o=this.mesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}),g);g.userData.puffs.push(o);}this.scene.add(g);this.explosions[i]=g;g.userData.debris=[];for(let j=0;j<10;j++){const o=this.mesh(this.boxGeo,new T.MeshStandardMaterial({color:0x333333,roughness:.6,metalness:.35}),g);g.userData.debris.push(o);}}
    const a=s.blasts[i],p=1-a.life/(a.duration||1.6);this.position(g,s,a.distance,a.x);g.visible=true;
    g.userData.puffs.forEach((o,j)=>{const angle=j*2.4;const r=p*(1.5+rand(j)*3.5);o.position.set(Math.cos(angle)*r,.5+p*(1.5+rand(j+5)*3),Math.sin(angle)*r);o.scale.setScalar(.35+p*(1+rand(j+3)));o.material.color.set(p<.26?(j%2?0xffad38:0xffe5a1):0x56534e);o.material.opacity=(1-p)*.77;});
+   g.userData.debris.forEach((o,j)=>{const a2=j*2.399,r=p*(2+rand(j+100)*6);o.position.set(Math.cos(a2)*r,Math.max(.1,.4+Math.sin(p*Math.PI)*(1+rand(j+34)*4)),Math.sin(a2)*r);o.rotation.set(p*8+j,p*6+j,p*11);o.scale.set(.12+rand(j+27)*.3,.08+rand(j+12)*.15,.18+rand(j+77)*.4);o.material.color.set(j%3===0?a.paint||'#666666':j%3===1?0x24282d:0x888888);});
   }
   for(let i=s.blasts.length;i<this.explosions.length;i++)this.explosions[i].visible=false;
  }
@@ -213,9 +216,10 @@ export class DaylightRenderer{
   let n=0;for(const a of [...s.traffic,...s.rivals]){if(a.distance-s.distance< -12||a.distance-s.distance>325)continue;const g=this.getVehicle(n++,a.kind,a.paint);g.visible=true;this.position(g,s,a.distance,a.x);g.userData.brake.emissiveIntensity=a.braking?3:.45;}
   for(let i=n;i<this.vehicles.length;i++)this.vehicles[i].visible=false;
   this.updateEffects(s);
-  const v=clamp(s.speed/300,0,1),px=s.x*5.6,shake=Math.sin(time*37)*v*.023;
+  const v=clamp(s.speed/300,0,1),px=s.x*5.6,shake=Math.sin(s.distance*2.3)*v*.023;
   this.cam.position.set(px*.77,3.2+v*.18+shake,7.7+v*.55);this.cam.lookAt(px*.85+this.center(s,20)*.28,.95,-15);
   this.cam.fov=58+v*9;this.cam.updateProjectionMatrix();this.blur.uniforms.strength.value=.012*v*v;
   this.composer.render();
+  if(dt>0&&dt<.1){this.frameTime=this.frameTime===undefined?dt:this.frameTime*.97+dt*.03;this.qualityFrames=(this.qualityFrames||0)+1;if(this.qualityFrames%180===0&&this.frameTime>.021&&this.r.getPixelRatio()>.8){const ratio=Math.max(.8,this.r.getPixelRatio()-.15);this.r.setPixelRatio(ratio);this.composer.setPixelRatio(ratio);this.resize();}}
  }
 }
