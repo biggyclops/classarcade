@@ -156,6 +156,7 @@ class CircuitRenderer {
       const near=at-s.distance;
       const a=this.projection(s,near);
       const stripe=Math.floor(at/4);
+      const detailed=near<110+this.quality*65;
       
       this.ribbon(stripe%2===0?'#161e34':'#172035',a,b,-1,1);
       if(near<155){
@@ -174,18 +175,18 @@ class CircuitRenderer {
         const left=Math.min(side,side*1.1),right=Math.max(side,side*1.1);
         this.ribbon('#172941',a,b,left,right,64);
         this.polygon(stripe%7===0?'#263f5b':'#20344e',...this.edge(a,side),...this.edge(b,side),...this.edge(b,side,64),...this.edge(a,side,64));
-        for(const [height,color] of [[3,'#c639c8'],[10,'#39effa'],[56,'#72c5e6']]){
+        for(const [height,color] of (detailed?[[3,'#c639c8'],[10,'#39effa'],[56,'#72c5e6']]:[[10,'#39effa']])){
           this.polygon(color,...this.edge(a,side,height),...this.edge(b,side,height),...this.edge(b,side,height+1.6),...this.edge(a,side,height+1.6));
         }
         const cyan=side<0?'#36e5fc':'#e84cce';
-        this.ribbon(side<0?'#297f9438':'#a02b8250',a,b,Math.min(side*.78,side*.96),Math.max(side*.78,side*.96));
+        if(detailed)this.ribbon(side<0?'#297f9438':'#a02b8250',a,b,Math.min(side*.78,side*.96),Math.max(side*.78,side*.96));
         this.ribbon(cyan,a,b,Math.min(side*.986,side*.951),Math.max(side*.986,side*.951));
       }
       for(const lane of [-.333,.333]){
-        this.ribbon('#2c83ac33',a,b,lane-.035,lane+.035);
+        if(detailed)this.ribbon('#2c83ac33',a,b,lane-.035,lane+.035);
         if(stripe%6<3) {
           this.ribbon('#51d5e6bd',a,b,lane-.009,lane+.009);
-          this.ribbon('#c650bb83',a,b,lane+.015,lane+.023);
+          if(detailed)this.ribbon('#c650bb83',a,b,lane+.015,lane+.023);
         }
       }
       if(stripe%12===0) {
