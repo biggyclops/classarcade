@@ -22,7 +22,20 @@
   ];
 
   const $=id=>document.getElementById(id);
-  const renderer=new CircuitRenderer($('scene'));
+  let renderer=new CircuitRenderer($('scene'));
+  // Keep the original renderer live until the optional WebGL renderer is ready.
+  import('./daylight-renderer.js?v=daylight1').then(({DaylightRenderer})=>{
+    const previous=$('scene'),next=previous.cloneNode(false);
+    previous.replaceWith(next);
+    try {
+      renderer=new DaylightRenderer(next);
+      next.dataset.renderer='webgl-daylight';
+      next.setAttribute('aria-label','Daylight 3D racing circuit');
+    } catch(error) {
+      next.replaceWith(previous);
+      console.warn('WebGL unavailable; using original renderer.',error);
+    }
+  }).catch(error=>console.warn('Daylight renderer unavailable; using original renderer.',error));
   const audio=new CircuitAudio();
   const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
   const ord=['1st','2nd','3rd','4th'];
