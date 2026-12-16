@@ -58,7 +58,7 @@ export class DaylightRenderer{
   sun.shadow.bias=-.00015;sun.shadow.normalBias=.035;this.scene.add(sun,sun.target);
   this.initMaterials();this.initRoad();this.initScenery();
   this.player=this.car('sport','#268cff',true);this.scene.add(this.player);
-  this.vehicles=[];this.projectiles=[];this.explosions=[];
+  this.vehicles=[];this.projectiles=[];this.explosions=[];this.roadEventMeshes=new Map();
   this.composer=new EffectComposer(this.r);this.composer.addPass(new RenderPass(this.scene,this.cam));
   this.blur=new ShaderPass({uniforms:{tDiffuse:{value:null},strength:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;uniform float strength;varying vec2 vUv;void main(){vec2 d=vUv-vec2(.5,.47);vec2 v=d*strength*smoothstep(.18,.7,length(d));gl_FragColor=texture2D(tDiffuse,vUv)*.65+texture2D(tDiffuse,vUv-v)*.23+texture2D(tDiffuse,vUv-v*2.)*.12;}'});
   this.composer.addPass(this.blur);this.fxaa=new ShaderPass(FXAAShader);this.composer.addPass(this.fxaa);this.composer.addPass(new OutputPass());
@@ -262,16 +262,52 @@ export class DaylightRenderer{
   }
   for(let i=s.blasts.length;i<this.explosions.length;i++)this.explosions[i].visible=false;
  }
+ makeRoadEvent(kind,species){
+  const g=new T.Group(),mat=(color,glow=false)=>glow?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.85});
+  const box=(m,x,y,z,sx,sy,sz)=>this.mesh(this.boxGeo,m,g,x,y,z,sx,sy,sz);
+  if(kind==='pad'){
+   box(mat(0x12354a),0,.025,0,2.7,.05,5);
+   const blue=mat(0x33eaff,true);
+   for(let i=-2;i<=2;i++){box(blue,-.43,.063,i*.85,.13,.04,1.06).rotation.y=-.65;box(blue,.43,.063,i*.85,.13,.04,1.06).rotation.y=.65;}
+  }else if(kind==='jump'){
+   const deck=box(mat(0x575e62),0,.60,0,3.1,.15,5.8);deck.rotation.x=.19;
+   const yellow=mat(0xffc33a,true);
+   for(const side of [-1,1]){const rail=box(yellow,side*1.43,.68,0,.13,.10,5.8);rail.rotation.x=.19;}
+   for(let i=-1;i<=1;i++)box(yellow,i*.8,1.18,-2.70,.35,.09,.32);
+  }else{
+   const deer=species==='deer',scale=deer?1:.48,brown=mat(deer?0x9a6941:0x887868),dark=mat(0x39302b);
+   const ell=(m,x,y,z,sx,sy,sz)=>this.mesh(new T.SphereGeometry(.5,8,6),m,g,x,y,z,sx,sy,sz);
+   ell(brown,0,.86,0,.48,.57,1.28);ell(brown,0,1.12,-.48,.32,.78,.38).rotation.x=-.38;ell(brown,0,1.43,-.73,.36,.38,.54);
+   for(const x of [-.17,.17]){ell(brown,x,1.68,-.69,.15,deer?.36:.65,.16);ell(dark,x*.8,1.47,-.91,.065,.065,.065);}
+   g.userData.legs=[];for(const x of [-.16,.16])for(const z of [-.4,.4]){const leg=box(dark,x,.38,z,.09,.72,.10);g.userData.legs.push(leg);}
+   ell(brown,0,.96,.66,.18,.20,.30);g.scale.setScalar(scale);
+  }
+  this.scene.add(g);return g;
+ }
+ updateRoadEvents(s,time){
+  const used=new Set();
+  for(const e of (s.roadEvents||[])){
+   const ahead=e.distance-s.distance;if(ahead< -14||ahead>275||(e.kind==='pad'&&e.resolved))continue;
+   const key=e.kind+':'+e.distance;used.add(key);
+   let g=this.roadEventMeshes.get(key);if(!g){g=this.makeRoadEvent(e.kind,e.species);this.roadEventMeshes.set(key,g);}
+   this.position(g,s,e.distance,e.x);
+   if(e.kind==='animal'){
+    g.rotation.y=e.side*Math.PI/2;
+    g.userData.legs.forEach((leg,i)=>{leg.rotation.x=e.active&&!e.resolved?Math.sin(time*13+i*Math.PI*.75)*.52:0;});
+   }
+  }
+  for(const [key,g] of this.roadEventMeshes)if(!used.has(key)){this.scene.remove(g);g.traverse(o=>{if(o.isMesh){o.material.dispose();if(o.geometry!==this.boxGeo)o.geometry.dispose();}});this.roadEventMeshes.delete(key);}
+ }
  draw(s,time,dt){
-  this.updateRoad(s);this.updateScenery(s);
-  this.position(this.player,s,s.distance,s.x);this.player.rotation.y+=-s.steer*.11-s.slip*.25;this.player.rotation.z=-s.steer*.045;
+  this.updateRoad(s);this.updateScenery(s);this.updateRoadEvents(s,time);
+  this.position(this.player,s,s.distance,s.x);this.player.rotation.y+=-s.steer*.11-s.slip*.25;this.player.rotation.z=-s.steer*.045;this.player.position.y=s.jumpHeight||0;this.player.rotation.x=s.jumpPitch||0;
   this.setCarPaint(this.player,s.paint);this.player.userData.brake.emissiveIntensity=s.braking?3.5:.65;this.player.userData.pod.visible=!s.launcherHidden;
   let n=0;for(const a of [...s.traffic,...s.rivals]){if(a.distance-s.distance< -12||a.distance-s.distance>325)continue;const g=this.getVehicle(n++,a.kind,a.paint);g.visible=true;this.position(g,s,a.distance,a.x);g.userData.brake.emissiveIntensity=a.braking?3:.45;}
   for(let i=n;i<this.vehicles.length;i++)this.vehicles[i].visible=false;
   this.updateEffects(s);
   const v=clamp(s.speed/300,0,1),px=s.x*5.6,shake=Math.sin(s.distance*2.3)*v*.023;
-  this.cam.position.set(px*.77,2.85+v*.18+shake,6.9+v*.55);this.cam.lookAt(px*.85+this.center(s,20)*.28,.95,-15);
-  this.cam.fov=58+v*9;this.cam.updateProjectionMatrix();this.blur.uniforms.strength.value=.012*v*v;
+  this.cam.position.set(px*.77,2.85+v*.18+shake+(s.jumpHeight||0)*.32,6.9+v*.55);this.cam.lookAt(px*.85+this.center(s,20)*.28,.95,-15);
+  this.cam.fov=58+v*9;this.cam.updateProjectionMatrix();this.blur.uniforms.strength.value=.012*v*v+(s.boost?.012:0);
   this.composer.render();
   if(dt>0&&dt<.1){this.frameTime=this.frameTime===undefined?dt:this.frameTime*.97+dt*.03;this.qualityFrames=(this.qualityFrames||0)+1;if(this.qualityFrames%180===0&&this.frameTime>.021&&this.r.getPixelRatio()>.8){const ratio=Math.max(.8,this.r.getPixelRatio()-.15);this.r.setPixelRatio(ratio);this.composer.setPixelRatio(ratio);this.resize();}}
  }
