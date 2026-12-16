@@ -78,9 +78,9 @@
           species:route.id==='mountain'?'deer':Math.random()<.5?'rabbit':'cat'});
       }
     };
+    add('animal',660,550,820);
     add('jump',420,470,650);
     add('pad',185,235,350);
-    add('animal',660,550,820);
     return events.sort((a,b)=>a.distance-b.distance);
   }
 
