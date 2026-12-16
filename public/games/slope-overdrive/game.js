@@ -24,7 +24,7 @@
   const $=id=>document.getElementById(id);
   let renderer=new CircuitRenderer($('scene'));
   // Keep the original renderer live until the optional WebGL renderer is ready.
-  import('./daylight-renderer.js?v=gt3cars1').then(({DaylightRenderer})=>{
+  import('./daylight-renderer.js?v=road-events1').then(({DaylightRenderer})=>{
     const previous=$('scene'),next=previous.cloneNode(false);
     previous.replaceWith(next);
     try {
@@ -60,8 +60,71 @@
       slipScore:0,drift:false,boost:false,braking:false,health:100,nitro:60,score:0,combo:1,
       elapsed:0,countdown:3,go:0,hitFlash:0,immune:0,nearMisses:0,peakCombo:1,
       alert:'',alertTime:0,nextTraffic:245,rockets:[],blasts:[],rocketCooldown:0,cleared:0,launcherHidden:false,rocketTapPending:false,rocketTapAge:0,
+      roadEvents:preview?[]:makeRoadEvents(route),padBoost:0,padsHit:0,jumpTime:0,jumpHeight:0,jumpPitch:0,jumps:0,wildlifeAvoided:0,
       traffic:[makeTraffic(92,.62,'truck'),makeTraffic(61,-.62,'sedan'),makeTraffic(168,0,'sedan')]
     };
+  }
+
+  // Each race gets a fresh, spaced layout. Events are cosmetic and gameplay
+  // objects, not traffic: rockets cannot target wildlife.
+  function makeRoadEvents(route){
+    const events=[];
+    const add=(kind,first,min,max)=>{
+      for(let d=first+Math.random()*85;d<route.length-135;d+=min+Math.random()*(max-min)){
+        if(events.some(e=>Math.abs(e.distance-d)<85))continue;
+        const side=Math.random()<.5?-1:1;
+        events.push({kind,distance:d,x:kind==='animal'?side*1.35:lanes[Math.floor(Math.random()*lanes.length)],
+          side,age:0,active:false,resolved:false,warned:false,
+          species:route.id==='mountain'?'deer':Math.random()<.5?'rabbit':'cat'});
+      }
+    };
+    add('jump',420,470,650);
+    add('pad',185,235,350);
+    add('animal',660,550,820);
+    return events.sort((a,b)=>a.distance-b.distance);
+  }
+
+  function roadEventStep(s,dt,previousDistance){
+    if(s.jumpTime>0){
+      s.jumpTime=Math.max(0,s.jumpTime-dt);
+      const t=1-s.jumpTime/1.25;
+      s.jumpHeight=Math.sin(Math.PI*t)*2.15;
+      s.jumpPitch=Math.cos(Math.PI*t)*.18;
+      if(s.jumpTime===0){
+        s.jumpHeight=0;s.jumpPitch=0;s.score+=850;s.jumps++;
+        flash('CLEAN LANDING +850');audio.cue(490,.1);
+      }
+    }
+    for(const e of s.roadEvents){
+      const ahead=e.distance-s.distance;
+      if(e.kind==='animal'&&!e.resolved){
+        if(ahead<155&&!e.active&&ahead>0){
+          e.active=true;flash('WILDLIFE CROSSING · BRAKE');audio.cue(310,.15);
+        }
+        if(e.active){
+          e.age+=dt;e.x=e.side*(1.35-2.7*Math.min(1,e.age/3.5));
+        }
+      }else if(!e.resolved&&!e.warned&&ahead<105&&ahead>0){
+        e.warned=true;flash(e.kind==='jump'?'STUNT RAMP AHEAD':'BOOST PAD AHEAD');
+      }
+      if(e.resolved||previousDistance>e.distance||s.distance<e.distance)continue;
+      e.resolved=true;
+      const lateral=Math.abs(s.x-e.x);
+      if(e.kind==='pad'&&lateral<.30&&s.jumpHeight<.3){
+        s.padBoost=3;s.nitro=Math.min(100,s.nitro+20);s.padsHit++;s.score+=400;
+        flash('BOOST PAD +400');audio.cue(780,.12);
+      }else if(e.kind==='jump'&&lateral<.31&&s.speed>=90&&s.jumpTime<=0){
+        s.jumpTime=1.25;s.jumpHeight=.02;s.jumpPitch=.18;flash('AIRBORNE');audio.cue(520,.15);
+      }else if(e.kind==='animal'&&e.active&&Math.abs(e.x)<1.08&&s.jumpHeight<.8){
+        if(lateral<.29){
+          // Animal escapes; the driver's evasive braking is the penalty.
+          e.x=e.side*-1.35;s.speed*=.55;s.combo=1;
+          flash('EMERGENCY BRAKE · WILDLIFE SAFE');audio.cue(200,.12);
+        }else if(lateral<.65||s.braking||s.speed<90){
+          s.wildlifeAvoided++;s.score+=500;flash('WILDLIFE AVOIDED +500');audio.cue(670,.1);
+        }
+      }
+    }
   }
 
   function makeTraffic(distance,x,kind){
@@ -172,7 +235,7 @@
       const lane=rival.avoidLane+Math.sin(s.elapsed*.8+rival.phase)*.083;
       rival.x+=(lane-rival.x)*Math.min(1,dt*1.5);
       if(rival.finished) continue;
-      if(s.immune<=0&&Math.abs(rival.distance-s.distance)<4.8&&Math.abs(rival.x-s.x)<.20){
+      if(s.jumpHeight<1.35&&s.immune<=0&&Math.abs(rival.distance-s.distance)<4.8&&Math.abs(rival.x-s.x)<.20){
         damage(6,'RIVAL CONTACT');
         rival.speed*=.87;
         rival.nextLaneCheck=Math.max(rival.nextLaneCheck,.4);
@@ -194,7 +257,7 @@
       const after=car.distance-s.distance;
       const lateral=Math.abs(s.x-car.x);
       const hitWidth=car.kind==='truck'?.245:.215;
-      if(!car.hit&&Math.abs(after)<(car.kind==='truck'?7:5)&&lateral<hitWidth&&s.immune<=0){
+      if((car.kind==='truck'||s.jumpHeight<1.35)&&!car.hit&&Math.abs(after)<(car.kind==='truck'?7:5)&&lateral<hitWidth&&s.immune<=0){
         car.hit=true;
         car.speed*=.55;
         damage(car.kind==='truck'?19:14,car.kind==='truck'?'TRUCK IMPACT':'TRAFFIC IMPACT');
@@ -281,12 +344,14 @@
     const wantsBoost=held('Space');
     if(s.nitro<=0) s.boostLocked=true;
     if(!wantsBoost&&s.nitro>4) s.boostLocked=false;
-    s.boost=wantsBoost&&!s.braking&&!s.boostLocked&&s.nitro>0;
+    s.padBoost=Math.max(0,s.padBoost-dt);
+    const manualBoost=wantsBoost&&!s.braking&&!s.boostLocked&&s.nitro>0;
+    s.boost=manualBoost||(!s.braking&&s.padBoost>0);
     const wantsDrift=held('ShiftLeft','ShiftRight')&&s.speed>99;
     s.steer+=(turn-s.steer)*Math.min(1,dt*9);
     s.drift=wantsDrift&&(Math.abs(s.steer)>.22||Math.abs(s.slip)>.3);
     s.slip+=(s.steer*(s.drift?1:0)-s.slip)*Math.min(1,dt*(s.drift?3.4:5.6));
-    const top=s.car.speed+(throttle?8:0)+(s.boost?57:0)-(s.drift?13:0);
+    const top=s.car.speed+(throttle?8:0)+(s.padBoost>0&&!s.braking?s.car.speed*.25:manualBoost?57:0)-(s.drift?13:0);
     if(s.braking) s.speed=Math.max(22,s.speed-dt*94);
     else if(s.speed<top) s.speed=Math.min(top,s.speed+dt*(s.car.accel+(throttle?6:0)+(s.boost?53:0)));
     else s.speed=Math.max(top,s.speed-dt*32);
@@ -306,10 +371,11 @@
       s.slipScore=Math.max(0,s.slipScore-dt*2.8);
       s.combo=clamp(1+Math.floor(s.slipScore/.61),1,5);
     }
-    s.nitro=clamp(s.nitro+dt*(s.boost?-31:s.drift?8:1.7),0,100);
+    s.nitro=clamp(s.nitro+dt*(manualBoost&&s.padBoost<=0?-31:s.drift?8:1.7),0,100);
     s.score+=dt*s.speed*(s.drift?5.1*s.combo:1.06);
     const previousDistance=s.distance;
     s.distance=Math.min(s.track.length,s.distance+s.speed/3.6*dt);
+    roadEventStep(s,dt,previousDistance);
     raceAI(s,dt);
     trafficStep(s,dt,previousDistance);
     rocketStep(s,dt);
@@ -333,7 +399,7 @@
     $('result-record').textContent=timeRecord&&scoreRecord?'New time and score records':timeRecord?'New best time':scoreRecord?'New high score':'Track high score · '+number(records[s.track.id].score);
     const stats=[
       [completed?'Finish time':'Race time',s.elapsed.toFixed(2)+' s'],['Score',number(score)],
-      ['Near misses',s.nearMisses],['Traffic cleared',s.cleared],['Best drift multiplier','×'+s.peakCombo],['Health',Math.ceil(s.health)+'%']
+      ['Near misses',s.nearMisses],['Traffic cleared',s.cleared],['Boost pads',s.padsHit],['Stunt landings',s.jumps],['Wildlife avoided',s.wildlifeAvoided],['Best drift multiplier','×'+s.peakCombo],['Health',Math.ceil(s.health)+'%']
     ];
     $('result-stats').replaceChildren(...stats.flatMap(([label,value])=>{
       const dt=document.createElement('dt'),dd=document.createElement('dd');
@@ -356,7 +422,7 @@
     if(rocketStatus) rocketStatus.textContent=s.launcherHidden?'F F · DEPLOY':s.rocketCooldown>0?'ROCKET '+s.rocketCooldown.toFixed(1)+'s':'F · FIRE / F F · HIDE';
     $('drift').hidden=!s.drift;
     $('drift').lastElementChild.textContent='x'+s.combo;
-    $('alert').textContent=s.alertTime>0?s.alert:'';
+    $('alert').textContent=s.alertTime>0?s.alert:s.padBoost>0?'PAD BOOST '+s.padBoost.toFixed(1)+'s':s.jumpTime>0?'AIRBORNE':'';
     $('countdown').textContent=s.countdown>0?Math.ceil(s.countdown):s.go>0?'GO!':'';
   }
 
