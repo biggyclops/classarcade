@@ -46,7 +46,7 @@
       track:route,car,rivals,paint:car.paint,x:0,steer:0,slip:0,distance:0,speed:preview?145:0,
       slipScore:0,drift:false,boost:false,braking:false,health:100,nitro:60,score:0,combo:1,
       elapsed:0,countdown:3,go:0,hitFlash:0,immune:0,nearMisses:0,peakCombo:1,
-      alert:'',alertTime:0,nextTraffic:245,rockets:[],blasts:[],rocketCooldown:0,cleared:0,
+      alert:'',alertTime:0,nextTraffic:245,rockets:[],blasts:[],rocketCooldown:0,cleared:0,launcherHidden:false,rocketTapPending:false,rocketTapAge:0,
       traffic:[makeTraffic(92,.62,'truck'),makeTraffic(61,-.62,'sedan'),makeTraffic(168,0,'sedan')]
     };
   }
@@ -60,6 +60,7 @@
   function clearInput(){
     keys.clear();
     pointers.clear();
+    if(state){state.rocketTapPending=false;state.rocketTapAge=0;}
     document.querySelectorAll('#touch .active').forEach(button=>button.classList.remove('active'));
   }
 
@@ -201,15 +202,30 @@
 
   const held=(...codes)=>codes.some(code=>keys.has(code)||[...pointers.values()].some(button=>button.dataset.key===code));
 
+  function rocketTap(){
+    if(!state||mode!=='race'||state.countdown>0)return;
+    const s=state;
+    if(s.rocketTapPending&&s.rocketTapAge<=.28){
+      s.rocketTapPending=false;s.rocketTapAge=0;s.launcherHidden=!s.launcherHidden;
+      flash(s.launcherHidden?'LAUNCHER RETRACTED':'LAUNCHER DEPLOYED');
+    }else{s.rocketTapPending=true;s.rocketTapAge=0;}
+  }
+
   // Arcade-only projectiles; traffic obstacles are removed on impact.
   function rocketStep(s,dt){
     s.rocketCooldown=Math.max(0,s.rocketCooldown-dt);
     for(const b of s.blasts) b.life-=dt;
     s.blasts=s.blasts.filter(b=>b.life>0);
-    if(held('KeyF')&&s.rocketCooldown<=0){
-      s.rocketCooldown=.85;
-      s.rockets.push({x:s.x,distance:s.distance+3,age:0,life:1.8});
-      audio.cue(180,.13);
+    if(s.rocketTapPending){
+      s.rocketTapAge+=dt;
+      if(s.rocketTapAge>.28){
+        s.rocketTapPending=false;s.rocketTapAge=0;
+        if(!s.launcherHidden&&s.rocketCooldown<=0){
+          s.rocketCooldown=.85;
+          s.rockets.push({x:s.x,distance:s.distance+3,age:0,life:1.8});
+          audio.cue(180,.13);
+        }
+      }
     }
     for(const rocket of s.rockets){
       const previous=rocket.distance;
@@ -220,7 +236,7 @@
       if(hit){
         hit.destroyed=true;
         rocket.life=0;
-        s.blasts.push({x:hit.x,distance:hit.distance,life:.65});
+        s.blasts.push({x:hit.x,distance:hit.distance,paint:hit.paint,life:1.6,duration:1.6});
         s.cleared++;
         s.score+=750;
         flash('TRAFFIC CLEARED +750');
@@ -324,7 +340,7 @@
     $('health').value=s.health;
     $('nitro').value=s.nitro;
     const rocketStatus=$('rocket-status');
-    if(rocketStatus) rocketStatus.textContent=s.rocketCooldown>0?'ROCKET '+s.rocketCooldown.toFixed(1)+'s':'F · ROCKET READY';
+    if(rocketStatus) rocketStatus.textContent=s.launcherHidden?'F F · DEPLOY':s.rocketCooldown>0?'ROCKET '+s.rocketCooldown.toFixed(1)+'s':'F · FIRE / F F · HIDE';
     $('drift').hidden=!s.drift;
     $('drift').lastElementChild.textContent='x'+s.combo;
     $('alert').textContent=s.alertTime>0?s.alert:'';
@@ -340,6 +356,7 @@
     if(mode==='race'&&controlCodes.has(event.code)){
       if(event.code==='Space'&&event.target.closest('.utilities')) return;
       event.preventDefault();
+      if(event.code==='KeyF'){if(!event.repeat)rocketTap();return;}
       keys.add(event.code);
     }
   });
@@ -353,6 +370,7 @@
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId,button);
+      if(button.dataset.key==='KeyF')rocketTap();
       button.classList.add('active');
     });
     for(const name of ['pointerup','pointercancel','lostpointercapture']){
