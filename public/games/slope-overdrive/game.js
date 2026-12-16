@@ -24,7 +24,7 @@
   const $=id=>document.getElementById(id);
   let renderer=new CircuitRenderer($('scene'));
   // Keep the original renderer live until the optional WebGL renderer is ready.
-  import('./daylight-renderer.js?v=daylight2').then(({DaylightRenderer})=>{
+  import('./daylight-renderer.js?v=gt3cars1').then(({DaylightRenderer})=>{
     const previous=$('scene'),next=previous.cloneNode(false);
     previous.replaceWith(next);
     try {
