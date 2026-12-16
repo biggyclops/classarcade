@@ -331,6 +331,28 @@ class CircuitRenderer {
     this.road(s);
     // Low-contrast horizon haze, reused from the glow sprite cache.
     c.save();c.globalAlpha=.48;this.glow(w*.5,this.horizon+16,w*.40,'#8aafcd32');c.restore();
+    for(const e of [...(s.roadEvents||[])].sort((a,b)=>b.distance-a.distance)){
+      const z=e.distance-s.distance+25;
+      if(z<19||z>=375||(e.kind==='pad'&&e.resolved))continue;
+      const p=this.projection(s,z),[x,y]=this.edge(p,e.x),k=p.scale;
+      if(e.kind==='pad'){
+        this.ribbon('#17c9e9',this.projection(s,z+3),this.projection(s,z-3),e.x-.24,e.x+.24);
+        for(let i=-1;i<=1;i++)this.ribbon('#aefaff',this.projection(s,z+i*1.6+.25),this.projection(s,z+i*1.6-.25),e.x-.18,e.x+.18);
+      }else if(e.kind==='jump'){
+        this.ribbon('#777e84',this.projection(s,z+3),this.projection(s,z-3),e.x-.25,e.x+.25);
+        this.polygon('#eac33d',x-22*k,y,x-22*k,y-11*k,x+22*k,y-11*k,x+22*k,y);
+        this.polygon('#48535b',x-20*k,y,x-20*k,y-9*k,x+20*k,y-9*k,x+20*k,y);
+      }else{
+        const a=e.species==='deer'?k:k*.55;
+        c.save();c.translate(x,y);c.scale(e.side,1);c.fillStyle='#96714e';
+        c.beginPath();c.ellipse(0,-19*a,20*a,9*a,0,0,Math.PI*2);c.fill();
+        c.fillRect(-18*a,-34*a,8*a,18*a);c.beginPath();c.ellipse(-20*a,-34*a,8*a,5*a,0,0,Math.PI*2);c.fill();
+        this.polygon('#96714e',-23*a,-37*a,-25*a,-48*a,-17*a,-39*a);
+        c.strokeStyle='#614931';c.lineWidth=Math.max(.7,3*a);
+        for(const j of [-12,11]){c.beginPath();c.moveTo(j*a,-14*a);c.lineTo((j+Math.sin(time*13+j)*5)*a,0);c.stroke();}
+        c.restore();
+      }
+    }
     const vehicles=[...s.traffic,...s.rivals]
       .map(car=>({car,z:car.distance-s.distance+25}))
       .filter(({z})=>z>=14&&z<375)
@@ -346,7 +368,7 @@ class CircuitRenderer {
     // Player and traffic share the exact same depth projection and car scale.
     const playerProjection=this.projection(s,25);
     const [playerX,baseY]=this.edge(playerProjection,s.x);
-    const playerY=Math.min(h-88,baseY+105);
+    const playerY=Math.min(h-88,baseY+105)-(s.jumpHeight||0)*31*playerProjection.scale;
     const size=playerProjection.scale*.84;
     this.glow(playerX,playerY,130*size,s.boost?'#00eaff6d':'#16aaff39');
     this.vehicle(playerX,playerY,size,s.paint,'sport',s.steer*.075+s.slip*.032,s.boost,s.braking,time,s.slip*.52+s.steer*.23,!s.launcherHidden);
