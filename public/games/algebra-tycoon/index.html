@@ -27,6 +27,7 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 .invest-list{display:grid;gap:9px;margin:14px 0}.investment{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:11px;background:#10202b;border:1px solid #344b54;border-radius:14px;padding:11px}.investment .icon{font-size:27px}.investment strong{font-size:14px}.investment small{display:block;color:var(--muted);font-size:12px}.investment .numbers{text-align:right;font-size:12px;color:var(--lime);font-weight:800}.investment-button{background:#d9ef9d;color:#162329;padding:9px 11px;white-space:nowrap}.investment-button:disabled{background:#32434a;color:#98a6a5;cursor:not-allowed;filter:none;transform:none}
 .done{text-align:center;padding:26px 20px}.trophy{font-size:42px}.done h2{font-size:29px;margin:7px 0}.done p{color:#cad5d0}.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}.summary-grid div{background:#0f202a;border:1px solid #304752;border-radius:13px;padding:13px}.summary-grid small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.12em}.summary-grid strong{font-size:20px}
 .footer{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:13px;color:var(--muted);font-size:12px}.tiny{border:0;background:transparent;color:#b7c8c2;text-decoration:underline;padding:7px}
+.reset-confirm{width:min(440px,calc(100% - 28px));border:1px solid #49606a;border-radius:18px;background:#142431;color:var(--text);padding:22px;box-shadow:0 24px 70px #0009}.reset-confirm::backdrop{background:#000a;backdrop-filter:blur(3px)}.reset-confirm h2{margin:0;font-size:22px}.reset-confirm p{color:#bdc9c6}.reset-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
 @media(max-width:760px){.intro,.game-layout{grid-template-columns:1fr}.intro{padding:25px}.stats{grid-template-columns:repeat(2,1fr)}.intro-aside{grid-template-columns:repeat(3,1fr)}.promise{padding:11px}.promise span{font-size:11px}.city-grid{gap:6px}.plot{min-height:85px}.panel{padding:15px}}
 @media(max-width:460px){.intro-aside{grid-template-columns:1fr}.topbar{align-items:flex-start}.badge{font-size:10px}.answer-row{flex-direction:column}.answer-row button{width:100%}.city-grid{grid-template-columns:repeat(2,1fr)}.summary-grid{grid-template-columns:1fr}.stat strong{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
@@ -51,6 +52,7 @@ button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus
 <div class="footer"><span>Progress saves on this device.</span><span>Made for learning, not speed.</span></div>
 </section>
 </div>
+<dialog id="resetConfirm" class="reset-confirm" aria-labelledby="resetTitle"><h2 id="resetTitle">Start a new city?</h2><p>Your current city and saved progress will be reset on this device.</p><div class="reset-actions"><button id="cancelReset" class="secondary" type="button">Keep my city</button><button id="confirmReset" class="primary" type="button">Reset city</button></div></dialog>
 <script>
 (function(){
 "use strict";
@@ -115,11 +117,12 @@ el("cityTitle").textContent=state.phase==="done"?"Your finished city":"Main Stre
 }
 function check(e){e.preventDefault();const raw=el("answer").value;const answer=Number(raw);state.tries++;if(raw!==""&&Number.isFinite(answer)&&Math.abs(answer-rounds[state.round].answer)<1e-9){state.correct++;state.lastReward=90+state.round*10;state.cash+=state.lastReward;state.phase="invest";state.lastMessage="";save();render();return}state.lastMessage="Good try. Use the inverse operation to get x by itself. No cash lost—check your steps and try again.";save();render();const input=el("answer");if(input){input.value=raw;input.focus()} }
 function hint(){const q=rounds[state.round];if(state.hintIndex<q.hints.length){state.hintIndex++;state.hints++;save();render();el("hintBtn").focus()}else{el("feedback").textContent="Use the hint to guide your next step. You can still try again without a penalty."}}
-function buy(id){const v=ventures[id];if(!v||state.cash<v.cost)return;state.cash-=v.cost;state.businesses.push({id:v.id,name:v.name,cost:v.cost,income:v.income});advance()}
+function buy(id){const v=ventures[id];if(!v||state.cash<v.cost)return;state.cash-=v.cost;state.businesses.push({id:id,name:v.name,cost:v.cost,income:v.income});advance()}
 function advance(){if(state.round>=7){state.phase="done";state.lastMessage="";save();render();return}const earned=income();state.cash+=earned;state.round++;state.phase="question";state.hintIndex=0;state.lastMessage=earned?"Your businesses paid "+money(earned)+" this week. Next, solve the new equation.":"A new week begins. Solve the next equation to grow your budget.";save();render()}
-function reset(){if(!confirm("Start over? This resets your Algebra Tycoon city on this device."))return;state=fresh();save();el("playArea").hidden=true;el("intro").hidden=false;renderIntroButton()}
+function reset(){el("resetConfirm").showModal()}
+function confirmReset(){el("resetConfirm").close();state=fresh();save();el("playArea").hidden=true;el("intro").hidden=false;renderIntroButton()}
 function renderIntroButton(){el("startBtn").textContent=state.phase==="intro"?"Start building":"Resume my city"}
-el("startBtn").addEventListener("click",start);el("resetBtn").addEventListener("click",reset);
+el("startBtn").addEventListener("click",start);el("resetBtn").addEventListener("click",reset);el("cancelReset").addEventListener("click",()=>el("resetConfirm").close());el("confirmReset").addEventListener("click",confirmReset);
 renderIntroButton();
 if(state.phase!=="intro"){el("intro").hidden=true;el("playArea").hidden=false;render()}
 })();
