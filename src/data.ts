@@ -74,14 +74,16 @@ const conceptGames: Game[] = [
   {
     id: 4,
     title: "Algebra Tycoon",
+    launchUrl: "/games/algebra-tycoon/index.html",
+    cover: "/games/algebra-tycoon/cover.svg",
     short: "ALGEBRA TYCOON",
     genre: "Business simulation",
-    skill: "Financial modeling",
+    skill: "Solving linear equations and modeling profit",
     description:
-      "Start with a single idea. Build your city, price your next move, and turn smart decisions into an empire.",
+      "Grow a neighborhood business by solving equations for break-even sales and profit. Get step-by-step hints, invest in storefronts, and watch your city grow.",
     color: "#d5b77b",
-    time: "16 min",
-    progress: 45,
+    time: "12–18 min",
+    progress: 0,
     classroom: ["Algebra 1A", "Algebra 1B"],
   },
   {

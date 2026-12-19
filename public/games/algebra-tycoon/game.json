@@ -1,0 +1,12 @@
+{
+  "title": "Algebra Tycoon",
+  "short": "ALGEBRA TYCOON",
+  "genre": "Business simulation",
+  "skill": "Solving linear equations and modeling profit",
+  "description": "Grow a neighborhood business by solving equations for break-even sales and profit. Get step-by-step hints, invest in storefronts, and watch your city grow.",
+  "color": "#d5b77b",
+  "time": "12–18 min",
+  "classroom": ["Algebra 1A", "Algebra 1B", "Individualized Instruction"],
+  "cover": "cover.svg",
+  "catalog": false
+}

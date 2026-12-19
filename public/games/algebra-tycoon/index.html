@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1722">
+<title>Algebra Tycoon · ClassArcade</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1722;--panel:#142431;--panel2:#1b303c;--line:#2a414c;--text:#f3f4ed;--muted:#aab8b7;--lime:#b8ed72;--gold:#f3bd63;--blue:#83dbeb;--red:#ffab9d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 540px at 92% -6%,#345756 0%,transparent 58%),var(--bg);color:var(--text);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.shell{max-width:1180px;margin:0 auto;padding:20px clamp(14px,3vw,34px) 42px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.brand{display:flex;gap:12px;align-items:center}.brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--lime);color:#14222a;font-size:18px;font-weight:950;letter-spacing:-2px}.brand strong{display:block;font-size:14px;letter-spacing:.13em}.brand small,.eyebrow{color:var(--muted);font-size:11px;letter-spacing:.15em;text-transform:uppercase}.badge{border:1px solid #456052;background:#1e382f;color:#d8f3bc;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700}
+.intro,.panel{border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,#172c39,#11202c);box-shadow:0 22px 60px #0003}
+.intro{display:grid;grid-template-columns:1.2fr .8fr;gap:24px;padding:clamp(24px,5vw,52px);position:relative;overflow:hidden}.intro:after{content:"";position:absolute;width:300px;height:300px;right:-70px;bottom:-180px;border:1px solid #b8ed7222;border-radius:50%;box-shadow:0 0 0 36px #b8ed7210,0 0 0 72px #b8ed7208;pointer-events:none}
+.intro h1{font-size:clamp(34px,6vw,64px);line-height:.99;letter-spacing:-.055em;margin:15px 0 17px;max-width:660px}.intro h1 span{color:var(--lime)}.intro p{color:#c4cfcd;max-width:640px;margin:0 0 23px;font-size:17px}
+.primary,.secondary,.investment-button,.hint-button{border:0;border-radius:13px;font-weight:800;transition:transform .15s,filter .15s}.primary:hover,.investment-button:not(:disabled):hover,.secondary:hover,.hint-button:hover{transform:translateY(-2px);filter:brightness(1.08)}.primary{padding:13px 18px;background:var(--lime);color:#14222a;box-shadow:0 9px 25px #b8ed7226}.secondary,.hint-button{padding:10px 13px;background:#233744;color:var(--text);border:1px solid #405660}
+.intro-aside{display:grid;align-content:center;gap:10px;position:relative;z-index:1}.promise{padding:14px 16px;background:#0d1b26b8;border:1px solid #334955;border-radius:15px}.promise strong{display:block;font-size:14px}.promise span{color:var(--muted);font-size:13px}
+.teacher-note{margin-top:14px;border:1px solid var(--line);border-radius:15px;background:#0e1d28;padding:14px 17px;color:#ccd6d3}.teacher-note summary{cursor:pointer;font-weight:750}.teacher-note p{margin:12px 0 0;color:#bac9c5;font-size:14px}
+#playArea[hidden],#intro[hidden]{display:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.stat{background:#132532;border:1px solid var(--line);border-radius:15px;padding:12px 15px}.stat span{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em;text-transform:uppercase}.stat strong{display:block;font-size:21px;margin-top:2px}.stat .money{color:var(--lime)}
+.game-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}.panel{padding:19px}.panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}.panel h2{font-size:20px;line-height:1.15;margin:0}.panel .sub{font-size:13px;color:var(--muted);margin:5px 0 0}.progress-track{height:7px;border-radius:9px;background:#253943;overflow:hidden;margin:12px 0 17px}.progress-fill{height:100%;background:linear-gradient(90deg,var(--lime),#75d6c0);width:0%;transition:width .3s}
+.city-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.plot{min-height:94px;padding:10px 7px;border:1px solid #304550;border-radius:13px;background:linear-gradient(#1c3440,#142630);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;position:relative;overflow:hidden}.plot:before{content:"";position:absolute;inset:auto 0 0;height:30%;background:repeating-linear-gradient(90deg,#29434e 0 15px,#1d3540 15px 18px);opacity:.55}.plot>*{position:relative;z-index:1}.plot .icon{font-size:25px;line-height:1.15;filter:drop-shadow(0 3px 4px #0005)}.plot strong{font-size:10px;line-height:1.2;margin-top:5px}.plot small{font-size:9px;color:#a8c5b7}.plot.empty{justify-content:center;color:#799096;background:#13242e;border-style:dashed}.plot.empty:before{display:none}.plot.empty .icon{opacity:.55}
+.equation-card{background:linear-gradient(135deg,#253942,#172932);border:1px solid #45606a;border-radius:16px;padding:17px;margin:15px 0}.equation-card .tag{color:var(--lime);font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}.equation{display:block;margin-top:7px;font:800 clamp(26px,4vw,38px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.04em;color:#fff}
+.scenario{font-size:15px;color:#d6dfda;margin:12px 0}.prompt{font-weight:750;margin:15px 0 7px}.answer-row{display:flex;gap:9px}.answer-row input{min-width:0;flex:1;background:#0a1721;color:#fff;border:1px solid #48606a;border-radius:12px;padding:12px 13px}.answer-row button{white-space:nowrap;padding:11px 14px;background:var(--lime);color:#15232a;border:0;border-radius:12px;font-weight:850}.helper{font-size:12px;color:var(--muted);margin:8px 0 0}.tools-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:13px}
+.hint-box,.feedback{padding:12px 13px;border-radius:12px;margin-top:12px;font-size:14px}.hint-box{background:#203a3c;border:1px solid #3d6553;color:#d7f2b9}.feedback{background:#172a35;border:1px solid #334d57;color:#dbe5df}.feedback.good{border-color:#597d4d;background:#20392d;color:#e1f4ce}.feedback.bad{border-color:#78574b;background:#382a27;color:#ffe1d8}.steps{display:grid;gap:6px;margin:12px 0 0;padding:0;list-style:none}.steps li{padding:8px 10px;border-left:3px solid #83c58e;background:#172e2d;border-radius:0 8px 8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.invest-list{display:grid;gap:9px;margin:14px 0}.investment{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:11px;background:#10202b;border:1px solid #344b54;border-radius:14px;padding:11px}.investment .icon{font-size:27px}.investment strong{font-size:14px}.investment small{display:block;color:var(--muted);font-size:12px}.investment .numbers{text-align:right;font-size:12px;color:var(--lime);font-weight:800}.investment-button{background:#d9ef9d;color:#162329;padding:9px 11px;white-space:nowrap}.investment-button:disabled{background:#32434a;color:#98a6a5;cursor:not-allowed;filter:none;transform:none}
+.done{text-align:center;padding:26px 20px}.trophy{font-size:42px}.done h2{font-size:29px;margin:7px 0}.done p{color:#cad5d0}.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}.summary-grid div{background:#0f202a;border:1px solid #304752;border-radius:13px;padding:13px}.summary-grid small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.12em}.summary-grid strong{font-size:20px}
+.footer{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:13px;color:var(--muted);font-size:12px}.tiny{border:0;background:transparent;color:#b7c8c2;text-decoration:underline;padding:7px}
+@media(max-width:760px){.intro,.game-layout{grid-template-columns:1fr}.intro{padding:25px}.stats{grid-template-columns:repeat(2,1fr)}.intro-aside{grid-template-columns:repeat(3,1fr)}.promise{padding:11px}.promise span{font-size:11px}.city-grid{gap:6px}.plot{min-height:85px}.panel{padding:15px}}
+@media(max-width:460px){.intro-aside{grid-template-columns:1fr}.topbar{align-items:flex-start}.badge{font-size:10px}.answer-row{flex-direction:column}.answer-row button{width:100%}.city-grid{grid-template-columns:repeat(2,1fr)}.summary-grid{grid-template-columns:1fr}.stat strong{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar"><div class="brand"><div class="brand-mark" aria-hidden="true">A/x</div><div><strong>CLASSARCADE</strong><small>Algebra Tycoon</small></div></div><span class="badge">ALGEBRA 1 · BUILD &amp; LEARN</span></header>
+<section id="intro" class="intro">
+<div><div class="eyebrow">A neighborhood starts with one good decision</div><h1>Build a city.<br><span>Balance the math.</span></h1><p>Run a growing Main Street. Solve equations to find break-even sales and profit, then invest your earnings in local businesses. Your math builds the city.</p><button id="startBtn" class="primary">Start building</button></div>
+<aside class="intro-aside" aria-label="How the game supports practice"><div class="promise"><strong>Learn the moves</strong><span>Undo operations, distribute, and solve on both sides.</span></div><div class="promise"><strong>Get a hint when you need one</strong><span>Step-by-step support; no penalty for using it.</span></div><div class="promise"><strong>Take your time</strong><span>No countdown. A wrong try never takes away cash.</span></div></aside>
+</section>
+<details class="teacher-note"><summary>Teacher lens: what students practice</summary><p>The eight-week path moves from one-step equations to two-step equations, distribution, variables on both sides, break-even models, and profit equations. Students write a numerical solution for x, then connect the value to the business situation. Hints model inverse operations and preserve a low-stress retry.</p></details>
+<section id="playArea" hidden>
+<div class="stats" aria-label="City status"><div class="stat"><span>Week</span><strong id="weekStat">1 / 8</strong></div><div class="stat"><span>Cash on hand</span><strong id="cashStat" class="money">$240</strong></div><div class="stat"><span>Weekly income</span><strong id="incomeStat">$0</strong></div><div class="stat"><span>Equations solved</span><strong id="solvedStat">0 / 8</strong></div></div>
+<div class="game-layout">
+<section class="panel"><div class="panel-head"><div><div class="eyebrow">Your neighborhood</div><h2 id="cityTitle">Main Street</h2><p class="sub" id="citySub">Empty lots are full of possibility.</p></div><button id="resetBtn" class="tiny">Start over</button></div>
+<div class="progress-track" aria-label="City progress"><div id="progressFill" class="progress-fill"></div></div>
+<div id="city" class="city-grid" aria-label="Your business district"></div></section>
+<section id="challenge" class="panel" aria-live="polite"></section>
+</div>
+<div class="footer"><span>Progress saves on this device.</span><span>Made for learning, not speed.</span></div>
+</section>
+</div>
+<script>
+(function(){
+"use strict";
+const rounds=[
+{unit:"One-step equations",title:"Stock the book cart",story:"Each notebook costs $4. The cart needs $28 in sales to cover its supply order. How many notebooks must it sell?",equation:"4x = 28",answer:7,hints:["What operation is attached to x? Undo it by doing the same thing to both sides.","Divide both sides by 4."],steps:["4x = 28","Divide both sides by 4.","x = 7 notebooks"]},
+{unit:"Two-step equations",title:"Open a smoothie window",story:"You have $6 in the till already. Smoothies sell for $3 each, and the goal is $30. How many smoothies, x, reach the goal?",equation:"3x + 6 = 30",answer:8,hints:["Undo addition or subtraction before undoing multiplication.","Subtract 6 from both sides, then divide by 3."],steps:["3x + 6 = 30","Subtract 6: 3x = 24.","Divide by 3: x = 8 smoothies"]},
+{unit:"Parentheses &amp; distribution",title:"Print team shirts",story:"A shirt bundle has 5 team orders, each with x shirts plus 2 spares. The whole order is 45 shirts. How many shirts are in each team order before the spares?",equation:"5(x + 2) = 45",answer:7,hints:["Undo the outside multiplication first. Keep both sides balanced.","Divide by 5, then subtract 2."],steps:["5(x + 2) = 45","Divide by 5: x + 2 = 9.","Subtract 2: x = 7 shirts"]},
+{unit:"Variables on both sides",title:"Upgrade the arcade",story:"Plan A earns $7 per game plus a $12 event bonus. Plan B earns $5 per game plus $30 in sponsorship. At what number of games, x, do the totals match?",equation:"7x + 12 = 5x + 30",answer:9,hints:["Get the x terms together by subtracting the smaller x term from both sides.","Then undo the constant and divide by the remaining coefficient."],steps:["7x + 12 = 5x + 30","Subtract 5x: 2x + 12 = 30.","Subtract 12: 2x = 18.","Divide by 2: x = 9 games"]},
+{unit:"Break-even models",title:"Find the break-even point",story:"A bike shop brings in $9 per tune-up. Its costs are $4 per tune-up plus $25 in fixed weekly costs. Break-even is when revenue equals cost. How many tune-ups, x, are needed?",equation:"9x = 4x + 25",answer:5,hints:["Break-even means set revenue equal to cost. Move the variable terms to one side.","Subtract 4x from both sides, then divide by 5."],steps:["Revenue = cost: 9x = 4x + 25","Subtract 4x: 5x = 25.","Divide by 5: x = 5 tune-ups"]},
+{unit:"Profit equations",title:"Set a profit target",story:"Your print shop's profit is P = 12x − 40 dollars, where x is the number of orders. How many orders reach a profit of $80?",equation:"12x − 40 = 80",answer:10,hints:["Undo the subtraction first by adding 40 to both sides.","Then divide both sides by 12."],steps:["12x − 40 = 80","Add 40: 12x = 120.","Divide by 12: x = 10 orders.","The 12 is profit per order; −40 is the starting cost."]},
+{unit:"Distribution &amp; both sides",title:"Choose a phone plan",story:"Two friends each pay a $4 setup fee plus x dollars for data. That equals one $3x plan plus a $5 service fee. What is x?",equation:"2(x + 4) = 3x + 5",answer:3,hints:["Distribute the 2 first. Then collect variable terms on one side.","After distributing, subtract 2x from both sides."],steps:["2(x + 4) = 3x + 5","Distribute: 2x + 8 = 3x + 5.","Subtract 2x: 8 = x + 5.","Subtract 5: x = 3 dollars"]},
+{unit:"Mixed challenge",title:"Fund the makerspace",story:"A makerspace earns $4 for each of two activity passes, minus a $3 discount, then collects $5 in donations. Its goal is $5x + $14. How many passes, x, make the amounts equal?",equation:"4(2x − 3) + 5 = 5x + 14",answer:7,hints:["Distribute 4 and combine the constants before moving variable terms.","Simplify to 8x − 7 = 5x + 14. Then subtract 5x."],steps:["4(2x − 3) + 5 = 5x + 14","Distribute and combine: 8x − 7 = 5x + 14.","Subtract 5x: 3x − 7 = 14.","Add 7: 3x = 21. Divide by 3: x = 7 passes"]}
+];
+const ventures=[
+{name:"Book cart",icon:"📚",cost:90,income:20,tag:"Low-cost starter"},
+{name:"Smoothie window",icon:"🥤",cost:130,income:29,tag:"Steady daily sales"},
+{name:"Bike repair",icon:"🚲",cost:175,income:39,tag:"Neighborhood favorite"},
+{name:"Arcade lounge",icon:"🕹️",cost:225,income:52,tag:"Big weekly draw"},
+{name:"Print studio",icon:"🖨️",cost:190,income:43,tag:"Reliable contracts"},
+{name:"Music lab",icon:"🎸",cost:245,income:57,tag:"Creative district"},
+{name:"Makerspace",icon:"🧰",cost:275,income:65,tag:"Growth investment"},
+{name:"Mini cinema",icon:"🎬",cost:300,income:72,tag:"Main Street anchor"}
+];
+const key="algebra-tycoon-v1";
+const fresh=()=>({phase:"intro",round:0,cash:240,correct:0,tries:0,hints:0,hintIndex:0,businesses:[],lastReward:0});
+function load(){try{const s=JSON.parse(localStorage.getItem(key));if(s&&["intro","question","invest","done"].includes(s.phase)&&Array.isArray(s.businesses))return s}catch(e){}return fresh()}
+let state=load();
+const el=id=>document.getElementById(id);
+const money=n=>"$"+Math.round(n).toLocaleString("en-US");
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}}
+function income(){return state.businesses.reduce((sum,b)=>sum+b.income,0)}
+function drawCity(){el("city").innerHTML=ventures.map((v,i)=>{const b=state.businesses.find(x=>x.id===i);return b?'<div class="plot"><span class="icon" aria-hidden="true">'+v.icon+'</span><strong>'+v.name+'</strong><small>+'+money(v.income)+'/week</small></div>':'<div class="plot empty"><span class="icon" aria-hidden="true">＋</span><strong>Open lot</strong><small>Ready to grow</small></div>'}).join("");el("cashStat").textContent=money(state.cash);el("incomeStat").textContent=money(income());el("solvedStat").textContent=state.correct+" / 8";el("weekStat").textContent=state.phase==="done"?"Complete":Math.min(state.round+1,8)+" / 8";el("progressFill").style.width=(state.correct/8*100)+"%";el("citySub").textContent=state.businesses.length?state.businesses.length+" local business"+(state.businesses.length===1?"":"es")+" are earning.":"Empty lots are full of possibility."}
+function start(){if(state.phase==="intro")state.phase="question";el("intro").hidden=true;el("playArea").hidden=false;save();render()}
+function questionView(q){
+const hint=state.hintIndex>0?'<div class="hint-box" role="status"><strong>Hint '+state.hintIndex+':</strong> '+q.hints[state.hintIndex-1]+'</div>':"";
+return '<div class="eyebrow">Week '+(state.round+1)+' · '+q.unit+'</div><h2>'+q.title+'</h2><p class="scenario">'+q.story+'</p><div class="equation-card"><span class="tag">Your business equation</span><code class="equation">'+q.equation+'</code></div><p class="prompt">Solve for x. What number belongs in the equation?</p><form id="answerForm"><div class="answer-row"><input id="answer" type="number" step="any" inputmode="decimal" autocomplete="off" aria-label="Your value for x" placeholder="Type a number" required><button type="submit">Check my math</button></div><p class="helper">Try it first. A wrong answer will not cost you anything.</p></form><div class="tools-row"><button id="hintBtn" class="hint-button">'+(state.hintIndex===0?"Show me a hint":state.hintIndex<q.hints.length?"Show next hint":"Review the hint")+'</button></div>'+hint+'<div id="feedback" class="feedback" role="status" aria-live="polite">'+(state.lastMessage||"Write your answer, then check it.")+'</div>';
+}
+function offers(){
+const start=state.round%ventures.length;
+const list=[];
+for(let n=0;n<ventures.length&&list.length<3;n++){const id=(start+n)%ventures.length;if(!state.businesses.some(b=>b.id===id))list.push({...ventures[id],id})}
+return list
+}
+function investView(){
+const options=offers();
+const cards=options.map(v=>'<article class="investment"><span class="icon" aria-hidden="true">'+v.icon+'</span><div><strong>'+v.name+'</strong><small>'+v.tag+' · costs '+money(v.cost)+'</small></div><div class="numbers">+'+money(v.income)+'<small>/ week</small></div><button class="investment-button" data-buy="'+v.id+'" '+(state.cash<v.cost?"disabled":"")+'>Build</button></article>').join("");
+return '<div class="eyebrow">Week '+(state.round+1)+' · reinvest your earnings</div><h2>Pick your next move</h2><p class="scenario">Your equation earned '+money(state.lastReward)+'. Choose a business that fits your budget; every business adds weekly income.</p><div class="invest-list">'+cards+'</div><button id="saveMove" class="secondary">'+(state.round===7?"Finish my city":"Save cash and continue")+'</button><div id="feedback" class="feedback good" role="status">No single best choice: compare the cost with the income it brings each week.</div>';
+}
+function doneView(){
+const assets=state.businesses.reduce((n,b)=>n+b.cost,0);
+const accuracy=state.tries?Math.round(state.correct/state.tries*100):100;
+return '<div class="done"><div class="trophy" aria-hidden="true">🏙️</div><div class="eyebrow">Main Street is open</div><h2>You built a city with algebra.</h2><p>You solved '+state.correct+' of 8 business equations and made '+state.tries+' total tries. The hints were there whenever you needed them.</p><div class="summary-grid"><div><small>Cash remaining</small><strong>'+money(state.cash)+'</strong></div><div><small>Businesses</small><strong>'+state.businesses.length+'</strong></div><div><small>Weekly income</small><strong>'+money(income())+'</strong></div></div><p>Portfolio value: <strong>'+money(state.cash+assets)+'</strong> · First-try accuracy: <strong>'+accuracy+'%</strong></p><button id="newCity" class="primary">Build another city</button></div>';
+}
+function render(){
+drawCity();
+const q=rounds[state.round]||rounds[rounds.length-1];
+if(state.phase==="question"){el("challenge").innerHTML=questionView(q);el("answerForm").addEventListener("submit",check);el("hintBtn").addEventListener("click",hint)}
+else if(state.phase==="invest"){el("challenge").innerHTML=investView();el("challenge").querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(Number(b.dataset.buy))));el("saveMove").addEventListener("click",advance)}
+else if(state.phase==="done"){el("challenge").innerHTML=doneView();el("newCity").addEventListener("click",()=>{state=fresh();save();el("playArea").hidden=true;el("intro").hidden=false;renderIntroButton()})}
+el("weekStat").textContent=state.phase==="done"?"Complete":Math.min(state.round+1,8)+" / 8";
+el("cityTitle").textContent=state.phase==="done"?"Your finished city":"Main Street";
+}
+function check(e){e.preventDefault();const raw=el("answer").value;const answer=Number(raw);state.tries++;if(raw!==""&&Number.isFinite(answer)&&Math.abs(answer-rounds[state.round].answer)<1e-9){state.correct++;state.lastReward=90+state.round*10;state.cash+=state.lastReward;state.phase="invest";state.lastMessage="";save();render();return}state.lastMessage="Good try. Use the inverse operation to get x by itself. No cash lost—check your steps and try again.";save();render();const input=el("answer");if(input){input.value=raw;input.focus()} }
+function hint(){const q=rounds[state.round];if(state.hintIndex<q.hints.length){state.hintIndex++;state.hints++;save();render();el("hintBtn").focus()}else{el("feedback").textContent="Use the hint to guide your next step. You can still try again without a penalty."}}
+function buy(id){const v=ventures[id];if(!v||state.cash<v.cost)return;state.cash-=v.cost;state.businesses.push({id:v.id,name:v.name,cost:v.cost,income:v.income});advance()}
+function advance(){if(state.round>=7){state.phase="done";state.lastMessage="";save();render();return}const earned=income();state.cash+=earned;state.round++;state.phase="question";state.hintIndex=0;state.lastMessage=earned?"Your businesses paid "+money(earned)+" this week. Next, solve the new equation.":"A new week begins. Solve the next equation to grow your budget.";save();render()}
+function reset(){if(!confirm("Start over? This resets your Algebra Tycoon city on this device."))return;state=fresh();save();el("playArea").hidden=true;el("intro").hidden=false;renderIntroButton()}
+function renderIntroButton(){el("startBtn").textContent=state.phase==="intro"?"Start building":"Resume my city"}
+el("startBtn").addEventListener("click",start);el("resetBtn").addEventListener("click",reset);
+renderIntroButton();
+if(state.phase!=="intro"){el("intro").hidden=true;el("playArea").hidden=false;render()}
+})();
+</script>
+</body>
+</html>

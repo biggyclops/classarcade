@@ -16,6 +16,7 @@ for (const entry of entries.filter((item) => item.isDirectory() && !item.name.st
     await access(path.join(folder, "index.html"));
     const manifest = JSON.parse(await readFile(path.join(folder, "game.json"), "utf8"));
     if (!manifest.title || !manifest.skill) throw new Error("title and skill are required");
+    if (manifest.catalog === false) continue;
     games.push({
       id: previousIds.get(`/games/${entry.name}/index.html`) ?? nextId++,
       title: String(manifest.title),

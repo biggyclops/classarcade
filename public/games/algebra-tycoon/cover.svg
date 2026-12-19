@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#10253a"/><stop offset="1" stop-color="#244c58"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe39a"/><stop offset="1" stop-color="#eea75b"/></linearGradient></defs>
+<rect width="960" height="540" fill="url(#bg)"/><circle cx="745" cy="130" r="72" fill="url(#sun)" opacity=".95"/>
+<path d="M0 390 120 318 220 365 322 270 405 343 515 245 620 330 740 225 870 337 960 280V540H0Z" fill="#183745"/>
+<g fill="#234d58"><path d="M80 540V300h145v240z"/><path d="M255 540V245h145v295z"/><path d="M440 540V315h145v225z"/><path d="M625 540V228h145v312z"/><path d="M805 540V310h110v230z"/></g>
+<g fill="#f4d88e" opacity=".9"><path d="M103 330h24v25h-24zm53 0h24v25h-24zm-53 52h24v25h-24zm53 0h24v25h-24zM280 282h25v26h-25zm54 0h25v26h-25zm-54 53h25v26h-25zm54 0h25v26h-25zm-54 53h25v26h-25zm54 0h25v26h-25zM468 350h24v25h-24zm52 0h24v25h-24zm-52 53h24v25h-24zm52 0h24v25h-24zM651 266h25v26h-25zm55 0h25v26h-25zm-55 54h25v26h-25zm55 0h25v26h-25zm-55 54h25v26h-25zm55 0h25v26h-25z"/></g>
+<rect x="52" y="42" width="410" height="94" rx="18" fill="#0a1724" opacity=".83"/><text x="78" y="82" fill="#d8f2d3" font-family="system-ui,sans-serif" font-size="22" font-weight="700" letter-spacing="4">ALGEBRA TYCOON</text><text x="78" y="119" fill="#fff" font-family="system-ui,sans-serif" font-size="24">Solve. Invest. Grow.</text>
+<g transform="translate(690 340)"><rect width="184" height="116" rx="18" fill="#f2bd5d"/><text x="92" y="49" text-anchor="middle" fill="#10253a" font-family="system-ui,sans-serif" font-size="24" font-weight="800">9x = 4x + 25</text><text x="92" y="86" text-anchor="middle" fill="#10253a" font-family="system-ui,sans-serif" font-size="22" font-weight="700">x = 5  •  BREAK EVEN</text></g>
+</svg>
