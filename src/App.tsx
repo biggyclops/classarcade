@@ -1068,7 +1068,9 @@ export default function App() {
                   sandbox={
                     launch.launchUrl === edgeMatchUrl
                       ? "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-                      : "allow-scripts allow-same-origin allow-forms allow-pointer-lock"
+                      : launch.launchUrl === "/games/kart-racing/index.html"
+                        ? "allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox"
+                        : "allow-scripts allow-same-origin allow-forms allow-pointer-lock"
                   }
                 />
                 <button className="secondary" onClick={() => setLaunch(null)}>
