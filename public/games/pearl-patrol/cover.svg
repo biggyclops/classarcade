@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560">
+<defs>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff693"/><stop offset=".36" stop-color="#ffcb30"/><stop offset=".74" stop-color="#fe9917"/><stop offset="1" stop-color="#e45823"/></linearGradient>
+<linearGradient id="window" x2=".4" y2="1"><stop stop-color="#abffff"/><stop offset=".5" stop-color="#21cdee"/><stop offset=".51" stop-color="#0ba3de"/><stop offset="1" stop-color="#114978"/></linearGradient>
+<linearGradient id="pink" x2="0" y2="1"><stop stop-color="#ffdae1"/><stop offset=".4" stop-color="#ff84bc"/><stop offset="1" stop-color="#c03cb6"/></linearGradient>
+<radialGradient id="pearls" cx=".35" cy=".25" r=".74"><stop stop-color="white"/><stop offset=".42" stop-color="#fff8f1"/><stop offset=".74" stop-color="#98fffe"/><stop offset="1" stop-color="#a084ed"/></radialGradient>
+<g id="pearl"><circle r="10" fill="url(#pearls)" stroke="#cdfbff" stroke-width="1.2"/><circle cx="-3" cy="-4" r="2.3" fill="#fff"/></g>
+<g id="shell" stroke-linejoin="round">
+<path d="M-12 16Q-34 -1 -24 -9Q-23 -16 -15 -15Q-10 -24 0 -20Q10 -24 15 -15Q23 -16 24 -9Q34 -1 12 16Z" fill="url(#pink)" stroke="#551655" stroke-width="3"/>
+<path d="M-11 12L-22 -7M-6 10L-14 -14M0 10V-18M6 10L14 -14M11 12L22 -7" stroke="#f65aaa" stroke-width="2.3" stroke-linecap="round"/>
+<path d="M-23 6Q0 -8 23 6Q22 25 0 21Q-22 25 -23 6" fill="url(#pink)" stroke="#591860" stroke-width="3"/>
+<ellipse cy="7" rx="22" ry="7" fill="#702480" stroke="#ffbade" stroke-width="2"/>
+<use href="#pearl" y="3"/>
+<path d="M-17 12Q-12 17 -5 16Q0 20 5 16Q12 17 17 12" fill="none" stroke="#ffbaca" stroke-width="2"/>
+</g>
+<g id="sub" stroke="#102947" stroke-width="2.5" stroke-linejoin="round">
+<path d="M-12 -12V-27Q-12 -32 -6 -32H6V-25H-4V-12Z" fill="#9af4ef"/><path d="M4 -34H11V-23H4Z" fill="#ff7151"/>
+<path d="M-11 15L-16 24H15L11 15Z" fill="#70d1e1"/>
+<path d="M-21 -5H-35V5H-21Z" fill="#92f2ff"/>
+<path d="M-35 0Q-45 -16 -35 -15Q-28 -15 -35 0Q-25 16 -35 15Q-42 15 -35 0" fill="#ff703a"/>
+<rect x="-28" y="-19" width="60" height="39" rx="19" fill="url(#gold)"/>
+<path d="M-23 -6Q-21 -14 -12 -14H7" fill="none" stroke="#fff8a5" stroke-width="3" stroke-linecap="round"/>
+<circle cx="10" r="15" fill="#497292"/><circle cx="10" r="11" fill="url(#window)"/>
+<path d="M4 -4Q6 -8 11 -7" stroke="white" stroke-linecap="round" fill="none"/>
+<path d="M-18 1H-11M-18 6H-11" stroke-linecap="round"/>
+<rect x="28" y="-6" width="7" height="12" rx="3" fill="#ffffbe"/>
+</g>
+<g id="fish"><path d="M-14 0Q0 -11 13 0Q0 11 -14 0L-22 6V-6Z"/></g>
+<g id="weed" fill="none" stroke-linecap="round">
+<path d="M0 0C-12 -47 17 -46 0 -100M-4 -26Q-32 -32 -24 -58M3 -46Q34 -58 21 -79M5 -65Q-18 -71 -14 -88" stroke-width="10"/>
+<path d="M0 -12Q30 -21 28 -44M-24 -42L-39 -56M23 -67L36 -83" stroke-width="6"/>
+</g>
+<g id="kelp"><path d="M0 0Q-50 -39 -42 -88Q-10 -68 0 0Q-23 -96 8 -135Q28 -110 0 0Q8 -66 58 -78Q45 -44 0 0Z"/></g>
+<linearGradient id="ocean" x2="0" y2="1"><stop stop-color="#0f899e"/><stop offset=".32" stop-color="#075477"/><stop offset="1" stop-color="#071b47"/></linearGradient>
+<linearGradient id="light" x2="0" y2="1"><stop stop-color="#81ffee" stop-opacity=".32"/><stop offset="1" stop-color="#91f4fd" stop-opacity="0"/></linearGradient>
+<g id="sea">
+<rect width="800" height="560" fill="url(#ocean)"/>
+<path d="M125 0L0 290V152L85 0M222 0H332L40 520H0ZM384 0H411L159 560H78ZM511 0H559L431 460H309ZM663 0H790L642 470H417Z" fill="url(#light)"/>
+<path d="M0 0Q110 36 222 9T425 11T635 8T800 19V0" fill="#87f5ee" opacity=".22"/>
+<path d="M0 420L60 350L123 438L158 415L228 500L290 454L447 540L614 400L660 444L800 340V560H0" fill="#0c4671" opacity=".54"/>
+<g fill="#002b50" opacity=".54"><use href="#fish" transform="translate(113 130) scale(.8)"/><use href="#fish" transform="translate(72 117) scale(.55)"/><use href="#fish" transform="translate(94 102) scale(.4)"/><use href="#fish" transform="translate(63 144) scale(.46)"/><use href="#fish" transform="translate(678 381) scale(-1 1)"/><use href="#fish" transform="translate(725 362) scale(-.75 .75)"/><use href="#fish" transform="translate(744 398) scale(-.6 .6)"/></g>
+<use href="#kelp" transform="translate(16 538) scale(.8 1.7)" fill="#008b99"/>
+<use href="#kelp" transform="translate(783 532) scale(.9 1.5)" fill="#027e95"/>
+<use href="#weed" transform="translate(21 526) scale(.85 1.2)" stroke="#ed6887"/>
+<use href="#weed" transform="translate(767 544) scale(.96)" stroke="#cd64bf"/>
+<path d="M0 485Q70 497 104 535Q169 526 224 556Q326 530 433 553Q586 517 643 542Q684 508 724 523Q780 497 800 482V560H0Z" fill="#071939"/>
+<use href="#kelp" transform="translate(101 572) scale(1 .48)" fill="#04a3a6"/>
+<use href="#kelp" transform="translate(678 567) scale(-.85 .48)" fill="#2db8ab"/>
+<use href="#weed" transform="translate(150 580) scale(.47)" stroke="#8d6ad3"/>
+<use href="#weed" transform="translate(613 577) scale(.4)" stroke="#f3757c"/>
+<use href="#kelp" transform="translate(14 577) scale(-1 .55)" fill="#166891"/>
+<use href="#kelp" transform="translate(792 574) scale(.9 .7)" fill="#056f8e"/>
+</g>
+</defs>
+<use href="#sea"/>
+<g fill="none" stroke="#aafcff" stroke-width="3" opacity=".6"><circle cx="103" cy="221" r="16"/><circle cx="143" cy="262" r="9"/><circle cx="60" cy="159" r="7"/><circle cx="692" cy="274" r="14"/><circle cx="654" cy="218" r="8"/><circle cx="727" cy="172" r="11"/></g>
+<path d="M400 382L689 350L607 498Z" fill="#fff9b0" opacity=".22"/>
+<use href="#shell" transform="translate(576 396) rotate(8) scale(3.5)"/>
+<use href="#sub" transform="translate(309 331) rotate(11) scale(4.1)"/>
+<g fill="white"><path id="spark" d="M504 305l6 18 18 6-18 6-6 18-6-18-18-6 18-6Z"/><use href="#spark" x="90" y="-39"/></g>
+<g text-anchor="middle" font-family="Arial,sans-serif" font-style="italic" font-size="74" font-weight="1000" stroke-linejoin="round" paint-order="stroke" stroke="#082444" stroke-width="14"><text x="400" y="142" fill="white">PEARL <tspan fill="#ffda67">PATROL</tspan></text></g>
+</svg>

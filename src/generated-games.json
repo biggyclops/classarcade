@@ -35,6 +35,20 @@
     "launchUrl": "/games/graph-rescue/index.html"
   },
   {
+    "id": 1010,
+    "title": "ClassArcade Kart Racing",
+    "short": "KART RACING",
+    "genre": "Kart racing",
+    "skill": "Racing strategy and vehicle setup",
+    "description": "Choose a kart and character, customize the ride, pick your track and weather, then race with boosts, jumps, wildlife, and a winners circle.",
+    "color": "#ffbf45",
+    "time": "5–10 min",
+    "progress": 0,
+    "classroom": [],
+    "cover": "/games/kart-racing/cover.svg",
+    "launchUrl": "/games/kart-racing/index.html"
+  },
+  {
     "id": 1000,
     "title": "Metro Line Architect",
     "short": "METRO ARCHITECT",
@@ -98,6 +112,24 @@
     ],
     "cover": "/games/operation-zero/mission-control.png",
     "launchUrl": "/games/operation-zero/index.html"
+  },
+  {
+    "id": 1011,
+    "title": "Pearl Patrol",
+    "short": "PEARL PATROL",
+    "genre": "Underwater treasure hunt",
+    "skill": "Plot ordered pairs in all four quadrants",
+    "description": "Pilot a mini-sub to the shell at each coordinate. Collect 12 pearls across three reefs or race the 60-second tide. Ping your sonar for a step-by-step hint.",
+    "color": "#44e8db",
+    "time": "3–5 min",
+    "progress": 0,
+    "classroom": [
+      "Algebra 1A",
+      "Algebra 1B",
+      "Individualized Instruction"
+    ],
+    "cover": "/games/pearl-patrol/cover.svg",
+    "launchUrl": "/games/pearl-patrol/index.html"
   },
   {
     "id": 1003,
