@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#3898d8"/>
+      <stop offset=".58" stop-color="#8ed5f2"/>
+      <stop offset="1" stop-color="#e5f4c8"/>
+    </linearGradient>
+    <linearGradient id="hill1" x2="0" y2="1">
+      <stop stop-color="#5ca84f"/>
+      <stop offset="1" stop-color="#356e34"/>
+    </linearGradient>
+    <linearGradient id="hill2" x2="0" y2="1">
+      <stop stop-color="#76c453"/>
+      <stop offset="1" stop-color="#458538"/>
+    </linearGradient>
+    <linearGradient id="wood" x2="0" y2="1">
+      <stop stop-color="#e3a65d"/>
+      <stop offset="1" stop-color="#9e5e25"/>
+    </linearGradient>
+    <radialGradient id="pig" cx=".38" cy=".32" r=".7">
+      <stop stop-color="#b9f272"/>
+      <stop offset=".55" stop-color="#69c43b"/>
+      <stop offset="1" stop-color="#357d1f"/>
+    </radialGradient>
+    <radialGradient id="bird" cx=".35" cy=".3" r=".7">
+      <stop stop-color="#ff785a"/>
+      <stop offset=".55" stop-color="#e03224"/>
+      <stop offset="1" stop-color="#8c1512"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="560" fill="url(#sky)"/>
+  <!-- Clouds -->
+  <g fill="#ffffff" opacity=".82">
+    <ellipse cx="150" cy="115" rx="68" ry="26"/><ellipse cx="195" cy="108" rx="46" ry="22"/>
+    <ellipse cx="620" cy="95" rx="76" ry="24"/><ellipse cx="668" cy="88" rx="50" ry="20"/>
+  </g>
+  <!-- Hills -->
+  <path d="M0 430 Q170 355 360 420 T800 390 V560 H0Z" fill="url(#hill1)"/>
+  <path d="M0 468 Q210 425 450 470 T800 452 V560 H0Z" fill="url(#hill2)"/>
+  <!-- Subtle grid lines -->
+  <g stroke="#ffffff" stroke-opacity=".22" stroke-width="1.5">
+    <path d="M90 60V500 M190 60V500 M290 60V500 M390 60V500 M490 60V500 M590 60V500 M690 60V500"/>
+    <path d="M50 140H750 M50 240H750 M50 340H750 M50 440H750"/>
+  </g>
+  <!-- Slope line trajectory -->
+  <path d="M125 410 L565 190" stroke="#ffe46b" stroke-width="6" stroke-dasharray="14 10" stroke-linecap="round"/>
+  <!-- Wooden slingshot -->
+  <g stroke="#4f2b12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M125 490 V420 L98 372 M125 420 L152 374" fill="none" stroke="#854a1f" stroke-width="14"/>
+    <path d="M100 378 L150 380" stroke="#361c0b" stroke-width="5"/>
+  </g>
+  <!-- Flying Red Bird along slope -->
+  <g transform="translate(275 335) rotate(-24)">
+    <circle r="28" fill="url(#bird)" stroke="#4f0d0a" stroke-width="4"/>
+    <ellipse cx="3" cy="14" rx="18" ry="11" fill="#ffe6c4"/>
+    <circle cx="9" cy="-5" r="7" fill="#fff"/><circle cx="11" cy="-5" r="3.2" fill="#111"/>
+    <path d="M-2 -14 L18 -8" stroke="#221" stroke-width="5" stroke-linecap="round"/>
+    <polygon points="22,-1 38,4 22,11" fill="#ffb82e" stroke="#6b3700" stroke-width="2.5"/>
+  </g>
+  <!-- Wood fort + TNT + Pigs -->
+  <g stroke="#4a280d" stroke-width="3">
+    <rect x="495" y="340" width="22" height="140" rx="4" fill="url(#wood)"/>
+    <rect x="655" y="340" width="22" height="140" rx="4" fill="url(#wood)"/>
+    <rect x="480" y="318" width="212" height="24" rx="5" fill="url(#wood)"/>
+    <rect x="530" y="218" width="18" height="100" rx="4" fill="url(#wood)"/>
+    <rect x="624" y="218" width="18" height="100" rx="4" fill="url(#wood)"/>
+    <rect x="515" y="196" width="142" height="22" rx="5" fill="url(#wood)"/>
+  </g>
+  <!-- TNT Crate -->
+  <g transform="translate(556 420)">
+    <rect width="58" height="58" rx="6" fill="#d43f2c" stroke="#52120a" stroke-width="3.5"/>
+    <rect y="18" width="58" height="22" fill="#f7e8c6"/>
+    <text x="29" y="35" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="18" fill="#a81d13">TNT</text>
+  </g>
+  <!-- Cheeky King Pig on upper deck -->
+  <g transform="translate(586 276)">
+    <circle r="30" fill="url(#pig)" stroke="#235714" stroke-width="3.5"/>
+    <circle cx="-18" cy="-22" r="8" fill="#6bc73c" stroke="#235714" stroke-width="3"/>
+    <circle cx="18" cy="-22" r="8" fill="#6bc73c" stroke="#235714" stroke-width="3"/>
+    <polygon points="-14,-28 -10,-46 0,-34 10,-46 14,-28" fill="#ffd447" stroke="#7d4f00" stroke-width="2.5"/>
+    <circle cx="-11" cy="-4" r="6.5" fill="#fff"/><circle cx="-10" cy="-4" r="2.8" fill="#111"/>
+    <circle cx="11" cy="-4" r="6.5" fill="#fff"/><circle cx="10" cy="-4" r="2.8" fill="#111"/>
+    <ellipse cy="7" rx="13" ry="9" fill="#9df065" stroke="#2f701b" stroke-width="2.5"/>
+    <circle cx="-4.5" cy="7" r="2.5" fill="#1c4710"/><circle cx="4.5" cy="7" r="2.5" fill="#1c4710"/>
+  </g>
+  <!-- Title -->
+  <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="1000" stroke-linejoin="round" paint-order="stroke">
+    <text x="400" y="102" font-size="68" fill="#ffffff" stroke="#2b1708" stroke-width="14">ANGRY <tspan fill="#8cf04a">PIGS</tspan></text>
+    <text x="400" y="145" font-size="28" fill="#ffe46b" stroke="#2b1708" stroke-width="8" letter-spacing="2">SLOPE SIEGE • y = mx + b</text>
+  </g>
+</svg>
