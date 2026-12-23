@@ -12,6 +12,7 @@ window.PearlAudio = (() => {
   let biomeIndex = 0;
   let paused = false;
   let padNodes = [];
+  let hydroNode = null;
 
   function ensureContext() {
     if (ctx) return ctx;
@@ -28,7 +29,7 @@ window.PearlAudio = (() => {
       sfxGain.connect(masterGain);
 
       musicGain = ctx.createGain();
-      musicGain.gain.value = 0.22;
+      musicGain.gain.value = 0.24;
       musicGain.connect(masterGain);
     } catch {
       ctx = null;
@@ -73,7 +74,7 @@ window.PearlAudio = (() => {
     if (!musicGain || !ctx) return;
     const now = ctx.currentTime;
     musicGain.gain.cancelScheduledValues(now);
-    musicGain.gain.setTargetAtTime(musicEnabled && !paused ? 0.22 : 0.0001, now, 0.14);
+    musicGain.gain.setTargetAtTime(musicEnabled && !paused ? 0.24 : 0.0001, now, 0.16);
   }
 
   function tone(freq, duration = 0.18, options = {}) {
@@ -83,7 +84,7 @@ window.PearlAudio = (() => {
     const {
       type = 'sine',
       delay = 0,
-      volume = 0.14,
+      volume = 0.13,
       endFreq = null,
       attack = 0.008,
       filterFreq = null
@@ -131,7 +132,7 @@ window.PearlAudio = (() => {
     const filter = c.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.value = cutoff;
-    filter.Q.value = 1.4;
+    filter.Q.value = 1.6;
     const gain = c.createGain();
     const t = c.currentTime + delay;
     gain.gain.setValueAtTime(0.0001, t);
@@ -142,17 +143,71 @@ window.PearlAudio = (() => {
     src.stop(t + duration + 0.02);
   }
 
+  // Deep-ocean hydrophone current bed (looped brown-filtered noise)
+  function startHydrophoneBed() {
+    stopHydrophoneBed();
+    const c = ensureContext();
+    if (!c || c.state !== 'running') return;
+    const len = c.sampleRate * 2;
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const out = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.025 * white) / 1.025;
+      out[i] = last * 2.8;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const filter = c.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 210;
+    const gain = c.createGain();
+    gain.gain.value = 0.075;
+    src.connect(filter).connect(gain).connect(musicGain);
+    src.start();
+    hydroNode = { src, gain };
+  }
+
+  function stopHydrophoneBed() {
+    if (!hydroNode) return;
+    try {
+      hydroNode.src.stop();
+    } catch {}
+    hydroNode = null;
+  }
+
+  function playDistantWhaleCall() {
+    if (!musicEnabled || paused) return;
+    const c = ensureContext();
+    if (!c || c.state !== 'running') return;
+    const t = c.currentTime;
+    const osc = c.createOscillator();
+    const filter = c.createBiquadFilter();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    const base = biomeIndex >= 3 ? 128 : 165;
+    osc.frequency.setValueAtTime(base, t);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.48, t + 0.85);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.86, t + 2.2);
+    filter.type = 'lowpass';
+    filter.frequency.value = 420;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.055, t + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.3);
+    osc.connect(filter).connect(gain).connect(musicGain);
+    osc.start(t);
+    osc.stop(t + 2.4);
+  }
+
   function stopPad() {
     if (!padNodes.length) return;
     const c = ctx;
     for (const node of padNodes) {
       try {
-        if (node.gain && c) {
-          node.gain.gain.setTargetAtTime(0.0001, c.currentTime, 0.25);
-        }
-        if (node.osc && c) {
-          node.osc.stop(c.currentTime + 0.6);
-        }
+        if (node.gain && c) node.gain.gain.setTargetAtTime(0.0001, c.currentTime, 0.25);
+        if (node.osc && c) node.osc.stop(c.currentTime + 0.6);
       } catch {}
     }
     padNodes = [];
@@ -163,6 +218,7 @@ window.PearlAudio = (() => {
     if (!musicEnabled || paused) return;
     const c = ensureContext();
     if (!c || c.state !== 'running') return;
+    if (!hydroNode) startHydrophoneBed();
     const biome = window.PearlData?.BIOMES[biomeIndex];
     const chord = biome?.padChord || [130.81, 196.0, 246.94];
     const t = c.currentTime;
@@ -174,9 +230,9 @@ window.PearlAudio = (() => {
       osc.type = i === 0 ? 'sine' : 'triangle';
       osc.frequency.setValueAtTime(freq, t);
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(420 + i * 90, t);
+      filter.frequency.setValueAtTime(360 + i * 85, t);
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(i === 0 ? 0.12 : 0.055, t + 1.2);
+      gain.gain.linearRampToValueAtTime(i === 0 ? 0.1 : 0.045, t + 1.3);
       osc.connect(filter).connect(gain).connect(musicGain);
       osc.start(t);
       padNodes.push({ osc, gain });
@@ -189,11 +245,16 @@ window.PearlAudio = (() => {
     if (!c || c.state !== 'running') return;
     if (!padNodes.length) refreshPad();
 
+    // Occasional atmospheric distant whale song in deeper canyons
+    if (biomeIndex >= 1 && musicStep > 0 && musicStep % 22 === 0 && Math.random() < 0.65) {
+      playDistantWhaleCall();
+    }
+
     const biome = window.PearlData?.BIOMES[biomeIndex];
     const scale = biome?.scale || [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
     const pattern = [0, 2, 4, 5, 3, 4, 2, 6, 4, 1, 5, 7, 4, 2, 3, 0];
     const idx = pattern[musicStep % pattern.length];
-    const rest = musicStep % 4 === 3 && Math.random() < 0.35;
+    const rest = musicStep % 4 === 3 && Math.random() < 0.4;
     musicStep++;
     if (rest) return;
 
@@ -205,29 +266,29 @@ window.PearlAudio = (() => {
     osc.type = biomeIndex >= 2 ? 'sine' : 'triangle';
     osc.frequency.setValueAtTime(freq, t);
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(biomeIndex === 4 ? 900 : 1450, t);
+    filter.frequency.setValueAtTime(biomeIndex === 4 ? 780 : 1250, t);
 
-    const dur = 0.62;
+    const dur = 0.72;
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.11, t + 0.025);
+    gain.gain.linearRampToValueAtTime(0.09, t + 0.03);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
     osc.connect(filter).connect(gain).connect(musicGain);
     osc.start(t);
     osc.stop(t + dur + 0.04);
 
-    // Subtle soft echo on deeper biomes
-    if (biomeIndex >= 2) {
+    // Underwater acoustic reflection echo
+    if (biomeIndex >= 1) {
       const echo = c.createOscillator();
       const eGain = c.createGain();
       echo.type = 'sine';
-      echo.frequency.setValueAtTime(freq * 2, t + 0.24);
-      eGain.gain.setValueAtTime(0.0001, t + 0.24);
-      eGain.gain.linearRampToValueAtTime(0.035, t + 0.27);
-      eGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.78);
+      echo.frequency.setValueAtTime(freq * 2, t + 0.26);
+      eGain.gain.setValueAtTime(0.0001, t + 0.26);
+      eGain.gain.linearRampToValueAtTime(0.028, t + 0.29);
+      eGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.88);
       echo.connect(eGain).connect(musicGain);
-      echo.start(t + 0.24);
-      echo.stop(t + 0.8);
+      echo.start(t + 0.26);
+      echo.stop(t + 0.9);
     }
   }
 
@@ -235,7 +296,7 @@ window.PearlAudio = (() => {
     if (musicTimer) return;
     setPaused(paused);
     refreshPad();
-    musicTimer = setInterval(scheduleMusicNote, 560);
+    musicTimer = setInterval(scheduleMusicNote, 620);
   }
 
   function stopMusicLoop() {
@@ -244,78 +305,84 @@ window.PearlAudio = (() => {
       musicTimer = null;
     }
     stopPad();
+    stopHydrophoneBed();
   }
 
-  // Gameplay SFX
+  // Realistic submersible & underwater SFX
   function playClick() {
-    tone(660, 0.07, { type: 'sine', volume: 0.09, endFreq: 820 });
+    tone(740, 0.06, { type: 'sine', volume: 0.075, endFreq: 880 });
   }
 
   function playMove() {
-    tone(440, 0.055, { type: 'triangle', volume: 0.06, endFreq: 520 });
+    tone(520, 0.045, { type: 'sine', volume: 0.045, endFreq: 590 });
   }
 
   function playSonar(deepScan = false) {
-    tone(1180, 0.52, { type: 'sine', volume: 0.16, endFreq: 1120 });
-    tone(2360, 0.24, { type: 'sine', volume: 0.05, delay: 0.02 });
-    tone(1160, 0.36, { type: 'sine', volume: 0.07, delay: 0.26, endFreq: 1090 });
+    // Authentic metallic active-sonar ping + decaying canyon echoes
+    tone(1320, 0.68, { type: 'sine', volume: 0.17, endFreq: 1295, attack: 0.005 });
+    tone(2640, 0.28, { type: 'sine', volume: 0.045, delay: 0.01 });
+    tone(1312, 0.48, { type: 'sine', volume: 0.065, delay: 0.34, endFreq: 1280 });
+    tone(1300, 0.36, { type: 'sine', volume: 0.028, delay: 0.68, endFreq: 1270 });
     if (deepScan) {
-      tone(1568, 0.3, { type: 'triangle', volume: 0.08, delay: 0.14 });
+      tone(1760, 0.35, { type: 'triangle', volume: 0.06, delay: 0.14 });
     }
   }
 
   function playDiveStart(turbo = false) {
-    tone(turbo ? 165 : 130, 0.26, {
-      type: 'triangle',
-      volume: 0.11,
-      endFreq: turbo ? 260 : 190,
-      filterFreq: 680
+    // Shrouded azimuth thruster spool-up + cavitation wash
+    tone(turbo ? 128 : 96, 0.32, {
+      type: 'sawtooth',
+      volume: 0.05,
+      endFreq: turbo ? 210 : 152,
+      filterFreq: 380
     });
-    noiseBurst(turbo ? 0.28 : 0.22, turbo ? 0.075 : 0.055, turbo ? 760 : 520);
+    noiseBurst(turbo ? 0.32 : 0.26, turbo ? 0.08 : 0.06, turbo ? 640 : 440);
   }
 
   function playTurn() {
-    tone(360, 0.09, { type: 'sine', volume: 0.07, endFreq: 490 });
-    tone(520, 0.08, { type: 'sine', volume: 0.05, delay: 0.04, endFreq: 640 });
+    // Subtle ballast trim valve / azimuth vector shift
+    noiseBurst(0.11, 0.045, 760);
+    tone(310, 0.08, { type: 'sine', volume: 0.06, endFreq: 420 });
   }
 
   function playCollect(combo = 1, rare = false) {
+    // Soft hydraulic manipulator scoop + natural pearlescent chime chord
+    noiseBurst(0.14, 0.045, 920);
     const shift = Math.min(6, Math.max(0, combo - 1));
     const mult = Math.pow(1.05946, shift);
     const notes = rare
       ? [523.25, 659.25, 783.99, 987.77, 1174.66]
-      : [523.25, 659.25, 783.99, 1046.5];
+      : [493.88, 659.25, 783.99, 987.77];
     notes.forEach((n, i) => {
-      tone(n * mult, rare ? 0.36 : 0.24, {
-        type: i === notes.length - 1 ? 'triangle' : 'sine',
-        delay: i * 0.065,
-        volume: rare ? 0.15 : 0.13
+      tone(n * mult, rare ? 0.42 : 0.28, {
+        type: 'sine',
+        delay: 0.04 + i * 0.065,
+        volume: rare ? 0.14 : 0.115
       });
     });
-    // Bubble sparkle
-    tone(1480 * mult, 0.11, { type: 'sine', delay: 0.18, volume: 0.06, endFreq: 1920 * mult });
   }
 
   function playMiss() {
-    tone(230, 0.15, { type: 'triangle', volume: 0.12, endFreq: 175, filterFreq: 600 });
-    tone(170, 0.22, { type: 'sine', delay: 0.09, volume: 0.1, endFreq: 130 });
+    // Muted hull sonar thump (gentle feedback)
+    tone(195, 0.16, { type: 'triangle', volume: 0.11, endFreq: 145, filterFreq: 480 });
+    tone(142, 0.24, { type: 'sine', delay: 0.09, volume: 0.09, endFreq: 112 });
   }
 
   function playUnlock() {
     const notes = [440, 554.37, 659.25, 880, 1108.73];
     notes.forEach((n, i) => {
-      tone(n, 0.32, { type: 'triangle', delay: i * 0.075, volume: 0.15 });
+      tone(n, 0.36, { type: 'triangle', delay: i * 0.075, volume: 0.13, filterFreq: 1600 });
     });
   }
 
   function playBiomeDive() {
-    noiseBurst(0.45, 0.07, 420);
-    tone(220, 0.38, { type: 'sine', volume: 0.1, endFreq: 330 });
-    tone(330, 0.42, { type: 'triangle', delay: 0.12, volume: 0.1, endFreq: 440 });
+    noiseBurst(0.55, 0.08, 320);
+    tone(165, 0.45, { type: 'sine', volume: 0.09, endFreq: 220 });
+    tone(246.94, 0.48, { type: 'sine', delay: 0.14, volume: 0.085, endFreq: 329.63 });
   }
 
   function playTick(urgent = false) {
-    tone(urgent ? 940 : 720, 0.05, { type: 'sine', volume: urgent ? 0.09 : 0.05 });
+    tone(urgent ? 980 : 740, 0.045, { type: 'sine', volume: urgent ? 0.085 : 0.045 });
   }
 
   return {

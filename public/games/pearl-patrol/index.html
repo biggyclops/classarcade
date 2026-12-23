@@ -12,25 +12,20 @@
   <main>
     <header>
       <h1>
-        <svg viewBox="-31 -27 62 54" aria-hidden="true">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
           <defs>
-            <linearGradient id="logoPink" x2="0" y2="1">
-              <stop stop-color="#ffdae1"/>
-              <stop offset=".4" stop-color="#ff84bc"/>
-              <stop offset="1" stop-color="#c03cb6"/>
-            </linearGradient>
-            <radialGradient id="logoPearl" cx=".35" cy=".25" r=".74">
-              <stop stop-color="#fff"/>
-              <stop offset=".42" stop-color="#fff8f1"/>
-              <stop offset=".74" stop-color="#98fffe"/>
-              <stop offset="1" stop-color="#a084ed"/>
+            <radialGradient id="navPearl" cx=".34" cy=".3" r=".72">
+              <stop stop-color="#ffffff"/>
+              <stop offset=".35" stop-color="#f3efe6"/>
+              <stop offset=".72" stop-color="#9cc5d4"/>
+              <stop offset="1" stop-color="#3f6a82"/>
             </radialGradient>
           </defs>
-          <path d="M-12 16Q-34 -1 -24 -9Q-23 -16 -15 -15Q-10 -24 0 -20Q10 -24 15 -15Q23 -16 24 -9Q34 -1 12 16Z" fill="url(#logoPink)" stroke="#551655" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M-23 6Q0 -8 23 6Q22 25 0 21Q-22 25 -23 6" fill="url(#logoPink)" stroke="#591860" stroke-width="3" stroke-linejoin="round"/>
-          <ellipse cy="7" rx="22" ry="7" fill="#702480" stroke="#ffbade" stroke-width="2"/>
-          <circle cy="3" r="10" fill="url(#logoPearl)" stroke="#cdfbff" stroke-width="1.2"/>
-          <circle cx="-3" cy="-1" r="2.3" fill="#fff"/>
+          <circle cx="22" cy="22" r="19.5" fill="#091d2e" stroke="#4f8da3" stroke-width="2"/>
+          <circle cx="22" cy="22" r="14.5" fill="none" stroke="#f6cc68" stroke-width="1.2" stroke-dasharray="3 3" opacity=".75"/>
+          <path d="M22 4v5M22 35v5M4 22h5M35 22h5" stroke="#5eead4" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="22" cy="22" r="9" fill="url(#navPearl)" stroke="#d6f4f8" stroke-width="1"/>
+          <ellipse cx="19" cy="19" rx="2.6" ry="1.8" transform="rotate(-32 19 19)" fill="#ffffff"/>
         </svg>
         PEARL <span>PATROL</span>
       </h1>
@@ -47,7 +42,7 @@
             <path id="wave" d="M17 10l5 5m0-5-5 5"/>
           </svg>
         </button>
-        <button id="music" class="icon-btn" type="button" aria-label="Toggle underwater music" title="Toggle underwater music" aria-pressed="false">
+        <button id="music" class="icon-btn" type="button" aria-label="Toggle hydrophone ambience and music" title="Toggle hydrophone ambience & music" aria-pressed="false">
           <svg viewBox="0 0 24 24">
             <path d="M9 18V6l11-2v12"/>
             <circle cx="6" cy="18" r="3"/>
@@ -55,13 +50,13 @@
             <path id="musicSlash" d="M3 3l18 18"/>
           </svg>
         </button>
-        <button id="hangarBtn" class="icon-btn" type="button" aria-label="Submarine Hangar and upgrades" title="Submarine Hangar">
+        <button id="hangarBtn" class="icon-btn" type="button" aria-label="Research Submersible Bay and upgrades" title="Submersible Bay">
           <svg viewBox="0 0 24 24">
             <path d="M12 2l2.6 5.3L20.5 8l-4.2 4.1 1 5.8L12 15.1 6.7 17.9l1-5.8L3.5 8l5.9-.7Z"/>
           </svg>
           <span id="hangarBadge" class="badge-dot" hidden>NEW</span>
         </button>
-        <button id="help" class="icon-btn" type="button" aria-label="How to play" title="How to play">
+        <button id="help" class="icon-btn" type="button" aria-label="Navigation briefing" title="How to play">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="10"/>
             <path d="M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.1"/>
@@ -82,7 +77,7 @@
           width="800"
           height="560"
           role="application"
-          aria-label="Coordinate ocean. Tap or drag to aim, or use arrow keys and Enter to dive."
+          aria-label="Bathymetric coordinate ocean chart. Tap or drag to aim, or use arrow keys and Enter to dive."
           tabindex="0"
         ></canvas>
         <div class="stage-chips" aria-hidden="true">
@@ -95,17 +90,17 @@
         <div class="zone-block">
           <div class="zone-meta">
             <div class="tag" id="stage">Zone 1 of 5</div>
-            <span class="depth-pill" id="depth">15m</span>
+            <span class="depth-pill" id="depth">18m • 2.8 ATM</span>
           </div>
           <div class="flex">
-            <h2 id="zone">Sunlit Coral Shallows</h2>
+            <h2 id="zone">Sunlit Coral Shelf</h2>
             <b id="count">0/15</b>
           </div>
-          <progress max="15" id="meter" value="0" aria-label="Dive progress"></progress>
+          <progress max="15" id="meter" value="0" aria-label="Survey progress"></progress>
         </div>
 
         <div class="target">
-          <div class="tag">Target coordinate</div>
+          <div class="tag">Target Waypoint</div>
           <div id="pair" aria-live="polite">(<span class="x">3</span>, <span class="y">2</span>)</div>
           <div class="legend">
             <b class="x">X&nbsp;↔ Across</b>
@@ -123,12 +118,12 @@
               <circle cx="12" cy="12" r="10"/>
               <path d="M12 12L20 4"/>
             </svg>
-            Sonar hint
+            Sonar Ping
           </button>
           <div class="sub-actions">
             <button id="openHangar" class="secondary-btn" type="button">
               <svg viewBox="0 0 24 24"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8Z"/></svg>
-              Upgrades
+              DSV Bay
             </button>
             <button id="padToggle" class="secondary-btn" type="button" aria-pressed="false">
               <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>

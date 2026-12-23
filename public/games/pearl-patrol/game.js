@@ -30,12 +30,12 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isLikelyChromebook = /\bCrOS\b/i.test(navigator.userAgent) || ((navigator.hardwareConcurrency || 4) <= 4 && !/iPhone|iPad/i.test(navigator.userAgent));
 
-  // Persistent profile: upgrades, skins, lifetime pearls, best scores, quality setting
+  // Persistent profile
   const STORAGE_KEY = 'pearlPatrol.v2.profile';
   const defaultProfile = () => ({
     totalPearls: 0,
     skin: 'gold',
-    quality: 'auto', // 'auto' | 'high' | 'eco'
+    quality: 'auto',
     bestExpedition: 0,
     bestRush: 0,
     seenUpgrades: []
@@ -45,7 +45,6 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
-      // Migrate legacy v1 best scores if present
       const v1Exp = Number(localStorage.getItem('pearlPatrol.v1.expedition') || 0);
       const v1Rush = Number(localStorage.getItem('pearlPatrol.v1.rush') || 0);
       return {
@@ -68,7 +67,6 @@
 
   let profile = loadProfile();
 
-  // Upgrade helpers
   function hasUpgrade(id) {
     const up = UPGRADES.find((u) => u.id === id);
     return up ? profile.totalPearls >= up.unlockPearls : false;
@@ -80,23 +78,22 @@
   }
 
   function getActiveSkin() {
-    const found = SKINS.find((s) => s.id === profile.skin && isSkinUnlocked(s.id));
-    return found || SKINS[0];
+    return SKINS.find((s) => s.id === profile.skin && isSkinUnlocked(s.id)) || SKINS[0];
   }
 
   function newlyUnlockedUpgrades() {
     return UPGRADES.filter((u) => profile.totalPearls >= u.unlockPearls && !profile.seenUpgrades.includes(u.id));
   }
 
-  // Offscreen static caches (key Chromebook optimization)
+  // Offscreen static caches (Chromebook 60fps foundation)
   const bgCache = document.createElement('canvas');
   const gridCache = document.createElement('canvas');
   let renderScale = 1;
   let cachedBiomeIdx = -1;
   let cachedScale = -1;
 
-  // Performance governor state
-  let perfTier = isLikelyChromebook ? 'balanced' : 'high'; // 'high' | 'balanced' | 'eco'
+  // Performance governor
+  let perfTier = isLikelyChromebook ? 'balanced' : 'high';
   let fpsSamples = [];
   let displayFps = 60;
   let lastFrameTime = performance.now();
@@ -148,13 +145,12 @@
   let quadOrder = [0, 1, 2, 3];
   let lastGoal = null;
   let goal = [3, 2];
-  let goalRarity = 'normal'; // 'normal' | 'gold' | 'rainbow'
-  let shells = []; // [{x, y, rarity, openAmount, collected, phase}]
+  let goalRarity = 'normal';
+  let shells = [];
   let aim = [0, 0];
   let aimVisible = false;
   let hoverCoord = null;
 
-  // Touch drag precision loupe state
   let touchDrag = {
     active: false,
     pointerId: null,
@@ -166,7 +162,7 @@
     coord: null
   };
 
-  // Submarine state
+  // Research Submersible (DSV) state
   const sub = {
     x: 0,
     y: 0,
@@ -175,24 +171,23 @@
     facing: 1,
     tilt: 0,
     propAngle: 0,
+    armExtend: 0,
     speed: 0,
     shake: 0,
-    glanceX: null,
-    glanceY: null,
-    glanceUntil: 0,
     celebratingUntil: 0
   };
 
-  // Dive travel state
-  let travelState = null; // { start, xLegDur, yLegDur, holdDur, turned, collected, target }
+  let travelState = null;
 
-  // World dynamic entities
+  // World entities
   let fishList = [];
   let jellies = [];
   let specialCritter = null;
+  let distantWhale = null;
   let kelpStalks = [];
   let bubbles = [];
-  let motes = [];
+  let marineSnow = [];
+  let smokePuffs = [];
   let particles = [];
   let rings = [];
   let popups = [];
@@ -201,224 +196,249 @@
   let worldTime = 0;
   let isTabHidden = false;
 
+  // Deterministic pseudo-random for consistent seabed geology per biome
+  function seeded(seed) {
+    let s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
   // =========================================================================
-  // STATIC CACHE RENDERERS (BIOME BACKDROP + CRISP COORDINATE GRID)
+  // PHOTOREALISTIC STATIC OCEAN & BATHYMETRIC CHART CACHES
   // =========================================================================
 
   function rebuildStaticCaches() {
     if (cachedBiomeIdx === biomeIdx && cachedScale === renderScale) return;
     cachedBiomeIdx = biomeIdx;
     cachedScale = renderScale;
-    renderBiomeBackdropCache(BIOMES[biomeIdx]);
-    renderCoordinateGridCache();
+    renderPhotorealisticBackdrop(BIOMES[biomeIdx]);
+    renderNauticalChartGrid(BIOMES[biomeIdx]);
   }
 
-  function renderBiomeBackdropCache(biome) {
+  function renderPhotorealisticBackdrop(biome) {
     const c = bgCache.getContext('2d');
+    const rng = seeded((biomeIdx + 1) * 9137);
     c.save();
     c.setTransform(renderScale, 0, 0, renderScale, 0, 0);
 
-    // 1. Multi-stop ocean depth gradient
-    const grad = c.createLinearGradient(0, 0, 0, LOGICAL_H);
-    grad.addColorStop(0, biome.oceanStops[0]);
-    grad.addColorStop(0.28, biome.oceanStops[1]);
-    grad.addColorStop(0.68, biome.oceanStops[2]);
-    grad.addColorStop(1, biome.oceanStops[3]);
-    c.fillStyle = grad;
+    // 1. Realistic light-absorbing water column
+    const waterGrad = c.createLinearGradient(0, 0, 0, LOGICAL_H);
+    waterGrad.addColorStop(0, biome.oceanStops[0]);
+    waterGrad.addColorStop(0.24, biome.oceanStops[1]);
+    waterGrad.addColorStop(0.64, biome.oceanStops[2]);
+    waterGrad.addColorStop(1, biome.oceanStops[3]);
+    c.fillStyle = waterGrad;
     c.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Subtle upper water glow
-    const topGlow = c.createRadialGradient(LOGICAL_W * 0.45, -30, 20, LOGICAL_W * 0.45, 70, 460);
-    topGlow.addColorStop(0, biome.surfaceColor);
-    topGlow.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = topGlow;
-    c.fillRect(0, 0, LOGICAL_W, 340);
+    // 2. Snell's Window surface refraction glow (realistic underwater sky dome)
+    const zenith = c.createRadialGradient(LOGICAL_W * 0.44, -40, 20, LOGICAL_W * 0.44, 55, 500);
+    zenith.addColorStop(0, biome.zenithGlow);
+    zenith.addColorStop(0.55, biome.rayColor);
+    zenith.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = zenith;
+    c.fillRect(0, 0, LOGICAL_W, 380);
 
-    // 2. Distant silhouettes unique to each biome
-    c.fillStyle = biome.farHill;
-    c.globalAlpha = 0.62;
+    // 3. Subtle bathymetric depth-chart topographic contours on ocean floor
+    c.strokeStyle = biome.contourColor;
+    c.lineWidth = 1.1;
+    for (let ring = 0; ring < 5; ring++) {
+      c.beginPath();
+      const base = 350 + ring * 38;
+      c.moveTo(0, base + Math.sin(ring) * 14);
+      for (let x = 0; x <= LOGICAL_W; x += 40) {
+        const dy = Math.sin(x * 0.009 + ring * 1.4) * 18 + Math.cos(x * 0.022 - ring) * 8;
+        c.lineTo(x, base + dy);
+      }
+      c.stroke();
+    }
+
+    // 4. Distant submerged seamount ridge (heavily blurred/hazed by water column)
+    c.fillStyle = biome.farRidge;
     c.beginPath();
-    if (biome.id === 'shallows') {
-      c.moveTo(0, 430);
-      c.lineTo(75, 360);
-      c.lineTo(145, 425);
-      c.lineTo(230, 385);
-      c.lineTo(315, 465);
-      c.lineTo(445, 480);
-      c.lineTo(590, 395);
-      c.lineTo(680, 435);
-      c.lineTo(800, 355);
-      c.lineTo(800, 560);
-      c.lineTo(0, 560);
-    } else if (biome.id === 'kelp') {
-      c.moveTo(0, 330);
-      c.lineTo(110, 355);
-      c.lineTo(175, 455);
-      c.lineTo(340, 490);
-      c.lineTo(560, 470);
-      c.lineTo(655, 370);
-      c.lineTo(800, 320);
-      c.lineTo(800, 560);
-      c.lineTo(0, 560);
-    } else if (biome.id === 'crystals') {
-      // Cavern ceiling stalactites
+    c.moveTo(0, 400);
+    for (let x = 0; x <= LOGICAL_W; x += 25) {
+      const h = biome.id === 'kelp'
+        ? 365 + Math.sin(x * 0.0075) * 65 + Math.cos(x * 0.025) * 18
+        : biome.id === 'abyss'
+          ? 340 + Math.abs(Math.sin(x * 0.011)) * 105 + Math.sin(x * 0.04) * 20
+          : 410 + Math.sin(x * 0.008 + 1.2) * 42 + Math.cos(x * 0.021) * 16;
+      c.lineTo(x, h);
+    }
+    c.lineTo(LOGICAL_W, LOGICAL_H);
+    c.lineTo(0, LOGICAL_H);
+    c.closePath();
+    c.fill();
+
+    // Atmospheric water haze veil between far ridge and midground
+    const haze = c.createLinearGradient(0, 260, 0, 520);
+    haze.addColorStop(0, 'rgba(0,0,0,0)');
+    haze.addColorStop(0.55, biome.fogColor);
+    haze.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = haze;
+    c.fillRect(0, 260, LOGICAL_W, 260);
+
+    // 5. Biome-specific realistic underwater architecture
+    if (biome.id === 'crystals') {
+      // Limestone cave ceiling overhang & stalactite ribs
+      const ceilG = c.createLinearGradient(0, 0, 0, 125);
+      ceilG.addColorStop(0, '#020814');
+      ceilG.addColorStop(1, biome.farRidge);
+      c.fillStyle = ceilG;
+      c.beginPath();
       c.moveTo(0, 0);
-      c.lineTo(0, 120);
-      c.lineTo(65, 42);
-      c.lineTo(125, 86);
-      c.lineTo(210, 28);
-      c.lineTo(330, 54);
-      c.lineTo(485, 22);
-      c.lineTo(615, 72);
-      c.lineTo(710, 38);
-      c.lineTo(800, 118);
+      c.lineTo(0, 118);
+      c.quadraticCurveTo(60, 62, 132, 74);
+      c.quadraticCurveTo(220, 22, 345, 42);
+      c.quadraticCurveTo(475, 16, 610, 56);
+      c.quadraticCurveTo(720, 32, 800, 110);
       c.lineTo(800, 0);
       c.closePath();
       c.fill();
-      c.beginPath();
-      c.moveTo(0, 405);
-      c.lineTo(95, 345);
-      c.lineTo(185, 455);
-      c.lineTo(350, 495);
-      c.lineTo(530, 468);
-      c.lineTo(670, 365);
-      c.lineTo(800, 415);
-      c.lineTo(800, 560);
-      c.lineTo(0, 560);
+      drawRealisticMineralCluster(c, 58, 524, '#5ecdf0', 1.0);
+      drawRealisticMineralCluster(c, 744, 526, '#7ea8e8', 1.05);
+      drawRealisticMineralCluster(c, 152, 545, '#4ac9c0', 0.65);
     } else if (biome.id === 'ruins') {
-      // Distant sunken citadel silhouette
-      c.moveTo(0, 445);
-      c.lineTo(90, 420);
-      c.lineTo(160, 460);
-      c.lineTo(420, 485);
-      c.lineTo(640, 435);
-      c.lineTo(800, 405);
-      c.lineTo(800, 560);
-      c.lineTo(0, 560);
-      c.closePath();
-      c.fill();
-      // Broken Doric columns & arch in background
-      c.fillStyle = biome.midHill;
-      c.globalAlpha = 0.65;
-      drawRuinColumn(c, 74, 510, 28, 175, true);
-      drawRuinColumn(c, 124, 515, 24, 130, false);
-      drawRuinColumn(c, 675, 512, 26, 165, true);
-      drawRuinColumn(c, 732, 505, 28, 195, false);
-      // Distant broken arch lintel
-      c.fillRect(62, 332, 82, 16);
-      c.fillRect(664, 346, 86, 15);
-      c.beginPath();
-    } else {
-      // Abyssal trench jagged walls
-      c.moveTo(0, 290);
-      c.lineTo(80, 380);
-      c.lineTo(145, 465);
-      c.lineTo(290, 512);
-      c.lineTo(500, 518);
-      c.lineTo(655, 458);
-      c.lineTo(725, 360);
-      c.lineTo(800, 275);
-      c.lineTo(800, 560);
-      c.lineTo(0, 560);
-    }
-    c.closePath();
-    c.fill();
-
-    // 3. Midground features (crystals / volcanic chimneys / coral ridges)
-    c.globalAlpha = 1;
-    if (biome.id === 'crystals') {
-      drawCrystalCluster(c, 62, 515, '#5cf0ff', 1.05);
-      drawCrystalCluster(c, 738, 520, '#a68cff', 1.1);
-      drawCrystalCluster(c, 160, 540, '#62ffd4', 0.65);
-      drawCrystalCluster(c, 625, 542, '#ff80d5', 0.72);
+      // Realistic sunken wooden shipwreck ribs & tilted mast silhouette
+      drawShipwreckSilhouette(c, biome);
     } else if (biome.id === 'abyss') {
-      // Hydrothermal chimneys with glowing magma rim
-      drawThermalVent(c, 118, 548, 34, 62);
-      drawThermalVent(c, 682, 548, 38, 70);
-      drawThermalVent(c, 268, 554, 24, 40);
+      // Realistic basalt black-smoker chimneys
+      drawBlackSmoker(c, 112, 548, 42, 82);
+      drawBlackSmoker(c, 690, 546, 46, 92);
+      drawBlackSmoker(c, 258, 556, 28, 48);
     }
 
-    // 4. Foreground seafloor contour
-    c.fillStyle = biome.floorColor;
+    // 6. Sculpted midground rocky reef terrace
+    c.fillStyle = biome.midRidge;
     c.beginPath();
-    c.moveTo(0, 492);
-    c.quadraticCurveTo(85, 502, 130, 534);
-    c.quadraticCurveTo(210, 526, 280, 548);
-    c.quadraticCurveTo(395, 530, 495, 549);
-    c.quadraticCurveTo(610, 522, 685, 536);
-    c.quadraticCurveTo(750, 504, 800, 488);
-    c.lineTo(800, 560);
-    c.lineTo(0, 560);
+    c.moveTo(0, 462);
+    for (let x = 0; x <= LOGICAL_W; x += 20) {
+      const y = 472 + Math.sin(x * 0.012 + 2.4) * 22 + Math.cos(x * 0.036) * 8;
+      c.lineTo(x, y);
+    }
+    c.lineTo(LOGICAL_W, LOGICAL_H);
+    c.lineTo(0, LOGICAL_H);
     c.closePath();
     c.fill();
 
-    // Rim highlight on seafloor
-    c.strokeStyle = biome.floorHighlight;
-    c.lineWidth = 2.5;
+    // 7. Foreground realistic sandy/silt seafloor with multi-stop depth shading
+    const sandGrad = c.createLinearGradient(0, 485, 0, LOGICAL_H);
+    sandGrad.addColorStop(0, biome.sandTop);
+    sandGrad.addColorStop(0.45, biome.sandMid);
+    sandGrad.addColorStop(1, biome.sandDeep);
+    c.fillStyle = sandGrad;
     c.beginPath();
-    c.moveTo(0, 493);
-    c.quadraticCurveTo(85, 503, 130, 535);
-    c.quadraticCurveTo(210, 527, 280, 549);
-    c.quadraticCurveTo(395, 531, 495, 550);
-    c.quadraticCurveTo(610, 523, 685, 537);
-    c.quadraticCurveTo(750, 505, 800, 489);
-    c.stroke();
+    c.moveTo(0, 496);
+    c.bezierCurveTo(130, 502, 220, 542, 370, 536);
+    c.bezierCurveTo(510, 530, 640, 542, 800, 492);
+    c.lineTo(800, LOGICAL_H);
+    c.lineTo(0, LOGICAL_H);
+    c.closePath();
+    c.fill();
 
-    // Static coral accents along outer bottom corners (keeps center grid clean)
-    drawCoralFan(c, 28, 534, 0.95, biome.coralColors[0]);
-    drawCoralFan(c, 766, 538, 0.92, biome.coralColors[1]);
-    drawCoralFan(c, 146, 558, 0.52, biome.coralColors[2]);
-    drawCoralFan(c, 622, 556, 0.54, biome.coralColors[3]);
+    // Soft sandy ripple dunes & natural silt grain specks
+    c.strokeStyle = 'rgba(210, 245, 250, 0.08)';
+    c.lineWidth = 1.6;
+    for (let i = 0; i < 6; i++) {
+      const ry = 514 + i * 8;
+      c.beginPath();
+      c.moveTo(30 + i * 35, ry);
+      c.quadraticCurveTo(220 + i * 40, ry - 5, 420 + i * 25, ry + 2);
+      c.quadraticCurveTo(600, ry + 7, 770 - i * 20, ry - 3);
+      c.stroke();
+    }
+
+    // Subtle organic sediment grain
+    for (let i = 0; i < 240; i++) {
+      const gx = rng() * LOGICAL_W;
+      const gy = 496 + rng() * 64;
+      c.fillStyle = rng() > 0.5 ? 'rgba(220,248,255,0.06)' : 'rgba(0,8,18,0.12)';
+      c.fillRect(gx, gy, 1.5, 1.5);
+    }
+
+    // Natural shaded reef boulders & gorgonian sea fans in outer corners
+    drawNaturalBoulder(c, 34, 544, 58, 28, biome);
+    drawNaturalBoulder(c, 764, 542, 64, 30, biome);
+    drawGorgonianFan(c, 26, 532, 0.92, biome.coralPalette[0], rng);
+    drawGorgonianFan(c, 768, 536, 0.9, biome.coralPalette[1], rng);
+    drawGorgonianFan(c, 134, 554, 0.52, biome.coralPalette[2], rng);
+    drawGorgonianFan(c, 650, 554, 0.54, biome.coralPalette[3], rng);
 
     c.restore();
   }
 
-  function drawRuinColumn(c, x, baseY, w, h, brokenTop) {
-    c.fillRect(x - w / 2, baseY - h, w, h);
-    // Fluted lines
-    c.fillStyle = 'rgba(180,230,245,0.12)';
-    c.fillRect(x - w * 0.25, baseY - h + 8, 3, h - 16);
-    c.fillRect(x + w * 0.1, baseY - h + 8, 3, h - 16);
-    c.fillStyle = BIOMES[biomeIdx].midHill;
-    // Pedestal base
-    c.fillRect(x - w * 0.72, baseY - 14, w * 1.44, 14);
-    if (!brokenTop) {
-      c.fillRect(x - w * 0.7, baseY - h - 10, w * 1.4, 10);
-    }
+  function drawNaturalBoulder(c, x, y, rx, ry, biome) {
+    const g = c.createRadialGradient(x - rx * 0.25, y - ry * 0.45, 4, x, y, rx * 1.1);
+    g.addColorStop(0, biome.sandTop);
+    g.addColorStop(0.65, biome.midRidge);
+    g.addColorStop(1, biome.sandDeep);
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, Math.PI, 0, false);
+    c.lineTo(x + rx, y + 18);
+    c.lineTo(x - rx, y + 18);
+    c.closePath();
+    c.fill();
   }
 
-  function drawCrystalCluster(c, x, y, color, s) {
+  function drawGorgonianFan(c, x, y, scale, color, rng) {
+    c.save();
+    c.translate(x, y);
+    c.scale(scale, scale);
+    c.strokeStyle = color;
+    c.lineCap = 'round';
+    c.globalAlpha = 0.78;
+
+    const branch = (bx, by, len, ang, width, depth) => {
+      if (depth <= 0 || len < 7) return;
+      const ex = bx + Math.sin(ang) * len;
+      const ey = by - Math.cos(ang) * len;
+      c.lineWidth = width;
+      c.beginPath();
+      c.moveTo(bx, by);
+      c.quadraticCurveTo(bx + Math.sin(ang + 0.15) * len * 0.5, by - Math.cos(ang) * len * 0.5, ex, ey);
+      c.stroke();
+      branch(ex, ey, len * 0.72, ang - 0.34 + (rng() - 0.5) * 0.14, width * 0.68, depth - 1);
+      branch(ex, ey, len * 0.68, ang + 0.32 + (rng() - 0.5) * 0.14, width * 0.68, depth - 1);
+    };
+
+    branch(0, 0, 34, 0.04, 5.2, 4);
+    c.restore();
+  }
+
+  function drawRealisticMineralCluster(c, x, y, color, s) {
     c.save();
     c.translate(x, y);
     c.scale(s, s);
-    // Soft glow behind crystal
-    const glow = c.createRadialGradient(0, -34, 6, 0, -34, 68);
-    glow.addColorStop(0, color + '55');
+    const glow = c.createRadialGradient(0, -34, 6, 0, -34, 72);
+    glow.addColorStop(0, color + '36');
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = glow;
     c.beginPath();
-    c.arc(0, -34, 68, 0, Math.PI * 2);
+    c.arc(0, -34, 72, 0, Math.PI * 2);
     c.fill();
 
     const shards = [
-      { dx: -16, h: 48, w: 12, ang: -0.26 },
-      { dx: 0, h: 74, w: 15, ang: 0.04 },
-      { dx: 18, h: 52, w: 11, ang: 0.3 }
+      { dx: -15, h: 46, w: 11, ang: -0.25 },
+      { dx: 0, h: 68, w: 13, ang: 0.04 },
+      { dx: 16, h: 49, w: 10, ang: 0.28 }
     ];
     for (const sh of shards) {
       c.save();
       c.translate(sh.dx, 0);
       c.rotate(sh.ang);
-      const g = c.createLinearGradient(0, -sh.h, 0, 0);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.28, color);
-      g.addColorStop(1, '#09234a');
+      const g = c.createLinearGradient(-sh.w / 2, -sh.h, sh.w / 2, 0);
+      g.addColorStop(0, '#d8f9ff');
+      g.addColorStop(0.32, color);
+      g.addColorStop(1, '#081a33');
       c.fillStyle = g;
       c.beginPath();
       c.moveTo(-sh.w / 2, 0);
-      c.lineTo(-sh.w * 0.35, -sh.h * 0.78);
+      c.lineTo(-sh.w * 0.35, -sh.h * 0.8);
       c.lineTo(0, -sh.h);
-      c.lineTo(sh.w * 0.42, -sh.h * 0.74);
+      c.lineTo(sh.w * 0.42, -sh.h * 0.75);
       c.lineTo(sh.w / 2, 0);
       c.closePath();
       c.fill();
@@ -427,67 +447,86 @@
     c.restore();
   }
 
-  function drawThermalVent(c, x, y, w, h) {
-    const glow = c.createRadialGradient(x, y - h, 4, x, y - h, 56);
-    glow.addColorStop(0, 'rgba(255, 132, 54, 0.52)');
-    glow.addColorStop(0.5, 'rgba(255, 86, 36, 0.16)');
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = glow;
-    c.beginPath();
-    c.arc(x, y - h, 56, 0, Math.PI * 2);
-    c.fill();
+  function drawShipwreckSilhouette(c, biome) {
+    c.save();
+    c.globalAlpha = 0.52;
+    c.fillStyle = biome.midRidge;
+    c.strokeStyle = '#1b4352';
+    c.lineWidth = 3;
 
-    c.fillStyle = '#0e1829';
+    // Tilted broken wooden hull ribs on left
     c.beginPath();
-    c.moveTo(x - w * 0.75, y);
-    c.lineTo(x - w * 0.34, y - h);
-    c.lineTo(x + w * 0.34, y - h);
-    c.lineTo(x + w * 0.75, y);
+    c.moveTo(18, 520);
+    c.quadraticCurveTo(75, 428, 185, 466);
+    c.lineTo(165, 525);
     c.closePath();
     c.fill();
 
-    c.fillStyle = '#ff8a42';
-    c.beginPath();
-    c.ellipse(x, y - h + 2, w * 0.28, 4, 0, 0, Math.PI * 2);
-    c.fill();
-  }
+    // Rib timbers
+    for (let i = 0; i < 5; i++) {
+      const rx = 44 + i * 26;
+      c.beginPath();
+      c.moveTo(rx, 505);
+      c.quadraticCurveTo(rx - 8, 442 + i * 5, rx + 8, 412 + i * 7);
+      c.stroke();
+    }
 
-  function drawCoralFan(c, x, y, scale, color) {
-    c.save();
-    c.translate(x, y);
-    c.scale(scale, scale);
-    c.strokeStyle = color;
-    c.lineCap = 'round';
-    c.lineWidth = 8.5;
+    // Leaning weathered mast & yardarm on right
+    c.strokeStyle = '#153644';
+    c.lineWidth = 7;
     c.beginPath();
-    c.moveTo(0, 0);
-    c.bezierCurveTo(-11, -38, 15, -42, 0, -86);
-    c.moveTo(-4, -22);
-    c.quadraticCurveTo(-28, -28, -21, -52);
-    c.moveTo(3, -40);
-    c.quadraticCurveTo(30, -50, 19, -70);
-    c.moveTo(4, -56);
-    c.quadraticCurveTo(-16, -64, -12, -78);
+    c.moveTo(696, 520);
+    c.lineTo(732, 318);
     c.stroke();
-    c.lineWidth = 5;
+    c.lineWidth = 4;
     c.beginPath();
-    c.moveTo(0, -10);
-    c.quadraticCurveTo(26, -18, 24, -39);
-    c.moveTo(-21, -38);
-    c.lineTo(-34, -50);
+    c.moveTo(678, 366);
+    c.lineTo(766, 384);
     c.stroke();
     c.restore();
   }
 
-  function renderCoordinateGridCache() {
+  function drawBlackSmoker(c, x, y, w, h) {
+    const glow = c.createRadialGradient(x, y - h + 6, 3, x, y - h + 6, 52);
+    glow.addColorStop(0, 'rgba(245, 118, 48, 0.42)');
+    glow.addColorStop(0.55, 'rgba(200, 72, 28, 0.14)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = glow;
+    c.beginPath();
+    c.arc(x, y - h + 6, 52, 0, Math.PI * 2);
+    c.fill();
+
+    const rockG = c.createLinearGradient(x - w * 0.6, y - h, x + w * 0.6, y);
+    rockG.addColorStop(0, '#2a2428');
+    rockG.addColorStop(0.5, '#151924');
+    rockG.addColorStop(1, '#070a12');
+    c.fillStyle = rockG;
+    c.beginPath();
+    c.moveTo(x - w * 0.72, y);
+    c.lineTo(x - w * 0.42, y - h * 0.55);
+    c.lineTo(x - w * 0.28, y - h);
+    c.lineTo(x + w * 0.26, y - h);
+    c.lineTo(x + w * 0.46, y - h * 0.48);
+    c.lineTo(x + w * 0.72, y);
+    c.closePath();
+    c.fill();
+
+    // Molten mineral orifice glow
+    c.fillStyle = '#f28c4b';
+    c.beginPath();
+    c.ellipse(x, y - h + 2, w * 0.24, 3.4, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  function renderNauticalChartGrid(biome) {
     const c = gridCache.getContext('2d');
     c.save();
     c.setTransform(renderScale, 0, 0, renderScale, 0, 0);
     c.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Subtle grid lines
-    c.strokeStyle = 'rgba(168, 236, 255, 0.26)';
-    c.lineWidth = 1.35;
+    // Fine nautical bathymetric chart grid lines
+    c.strokeStyle = 'rgba(182, 232, 245, 0.21)';
+    c.lineWidth = 1.15;
     c.beginPath();
     for (let i = GRID_MIN_X; i <= GRID_MAX_X; i++) {
       const px = X(i);
@@ -501,47 +540,61 @@
     }
     c.stroke();
 
-    // Subtle lattice intersection dots
-    c.fillStyle = 'rgba(205, 246, 255, 0.26)';
+    // Subtle nautical intersection cross-ticks
+    c.strokeStyle = 'rgba(205, 242, 252, 0.34)';
+    c.lineWidth = 1.1;
+    c.beginPath();
     for (let i = GRID_MIN_X; i <= GRID_MAX_X; i++) {
       for (let j = GRID_MIN_Y; j <= GRID_MAX_Y; j++) {
         if (i === 0 || j === 0) continue;
-        c.beginPath();
-        c.arc(X(i), Y(j), 1.6, 0, Math.PI * 2);
-        c.fill();
+        const px = X(i), py = Y(j);
+        c.moveTo(px - 3, py); c.lineTo(px + 3, py);
+        c.moveTo(px, py - 3); c.lineTo(px, py + 3);
       }
     }
+    c.stroke();
 
-    // X-axis (gold)
-    c.strokeStyle = '#ffdc78';
-    c.lineWidth = 3;
+    // Subtle viewport telemetry corner brackets (nautical ROV HUD framing)
+    c.strokeStyle = 'rgba(155, 224, 240, 0.28)';
+    c.lineWidth = 1.5;
+    const b = 14;
+    c.beginPath();
+    c.moveTo(14, 14 + b); c.lineTo(14, 14); c.lineTo(14 + b, 14);
+    c.moveTo(LOGICAL_W - 14 - b, 14); c.lineTo(LOGICAL_W - 14, 14); c.lineTo(LOGICAL_W - 14, 14 + b);
+    c.moveTo(14, LOGICAL_H - 14 - b); c.lineTo(14, LOGICAL_H - 14); c.lineTo(14 + b, LOGICAL_H - 14);
+    c.moveTo(LOGICAL_W - 14 - b, LOGICAL_H - 14); c.lineTo(LOGICAL_W - 14, LOGICAL_H - 14); c.lineTo(LOGICAL_W - 14, LOGICAL_H - 14 - b);
+    c.stroke();
+
+    // X-axis (warm brass/gold nautical vector)
+    c.strokeStyle = '#f6cc68';
+    c.lineWidth = 2.8;
     c.lineCap = 'round';
     c.lineJoin = 'round';
     c.beginPath();
     c.moveTo(28, CENTER_Y);
     c.lineTo(772, CENTER_Y);
-    c.moveTo(762, CENTER_Y - 6);
+    c.moveTo(762, CENTER_Y - 5.5);
     c.lineTo(772, CENTER_Y);
-    c.lineTo(762, CENTER_Y + 6);
+    c.lineTo(762, CENTER_Y + 5.5);
     c.stroke();
 
-    // Y-axis (aqua)
-    c.strokeStyle = '#61fae1';
+    // Y-axis (bioluminescent cyan nautical vector)
+    c.strokeStyle = '#5eead4';
     c.beginPath();
     c.moveTo(CENTER_X, 542);
     c.lineTo(CENTER_X, 18);
-    c.moveTo(CENTER_X - 6, 28);
+    c.moveTo(CENTER_X - 5.5, 28);
     c.lineTo(CENTER_X, 18);
-    c.lineTo(CENTER_X + 6, 28);
+    c.lineTo(CENTER_X + 5.5, 28);
     c.stroke();
 
-    // Crisp integer axis labels with thick dark stroke for WCAG readability
-    c.font = '700 19px DM, system-ui, sans-serif';
+    // Crisp high-contrast axis numerals
+    c.font = '700 18.5px DM, system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
     c.lineJoin = 'round';
-    c.lineWidth = 4.5;
-    c.strokeStyle = '#04243d';
+    c.lineWidth = 4.4;
+    c.strokeStyle = 'rgba(3, 18, 32, 0.92)';
 
     const drawTick = (tx, ty, text, fill) => {
       c.strokeText(text, tx, ty);
@@ -550,511 +603,656 @@
     };
 
     for (let i = GRID_MIN_X; i <= GRID_MAX_X; i++) {
-      if (i !== 0) drawTick(X(i), CENTER_Y + 24, String(i), '#ffe993');
+      if (i !== 0) drawTick(X(i), CENTER_Y + 23, String(i), '#fae39c');
     }
     for (let j = GRID_MIN_Y; j <= GRID_MAX_Y; j++) {
-      if (j !== 0) drawTick(CENTER_X - 20, Y(j) + 7, String(j), '#90ffeb');
+      if (j !== 0) drawTick(CENTER_X - 19, Y(j) + 6.5, String(j), '#8ff7e8');
     }
 
-    c.font = '700 20px DM, system-ui, sans-serif';
-    drawTick(784, CENTER_Y + 7, 'x', '#ffda67');
-    drawTick(CENTER_X + 20, 24, 'y', '#61fae1');
-    drawTick(CENTER_X - 18, CENTER_Y + 24, '0', '#ffffff');
+    c.font = '700 19.5px DM, system-ui, sans-serif';
+    drawTick(784, CENTER_Y + 6.5, 'x', '#f6cc68');
+    drawTick(CENTER_X + 19, 24, 'y', '#5eead4');
+    drawTick(CENTER_X - 17, CENTER_Y + 23, '0', '#ffffff');
+
+    // Subtle nautical depth/pressure watermark at bottom-left of chart
+    c.font = '700 11px DM, system-ui, sans-serif';
+    c.textAlign = 'left';
+    c.fillStyle = 'rgba(190, 232, 244, 0.48)';
+    c.fillText(`DEPTH ${biome.depth}  •  ${biome.pressure}  •  ${biome.temp}`, 26, LOGICAL_H - 18);
 
     c.restore();
   }
 
   // =========================================================================
-  // WILDLIFE, KELP & AMBIENT OCEAN SPAWNING
+  // REALISTIC WILDLIFE, KELP & MARINE SNOW SPAWNING
   // =========================================================================
 
   function populateBiomeWorld() {
     const biome = BIOMES[biomeIdx];
     const w = biome.wildlife;
 
-    // Animated swaying kelp stalks along left & right borders
     kelpStalks = [
-      { x: 18, baseY: 552, h: 170, w: 18, color: biome.kelpColors[0], phase: 0.2 },
-      { x: 48, baseY: 558, h: 122, w: 14, color: biome.kelpColors[1], phase: 1.4 },
-      { x: 96, baseY: 564, h: 86, w: 12, color: biome.kelpColors[2], phase: 2.5 },
-      { x: 782, baseY: 550, h: 165, w: 17, color: biome.kelpColors[0], phase: 0.9 },
-      { x: 748, baseY: 556, h: 118, w: 14, color: biome.kelpColors[1], phase: 2.1 },
-      { x: 694, baseY: 562, h: 84, w: 12, color: biome.kelpColors[2], phase: 3.6 }
+      { x: 18, baseY: 554, h: 175, w: 14, color: biome.floraColors[0], phase: 0.2 },
+      { x: 46, baseY: 558, h: 126, w: 11, color: biome.floraColors[1], phase: 1.4 },
+      { x: 92, baseY: 562, h: 86, w: 10, color: biome.floraColors[2], phase: 2.5 },
+      { x: 782, baseY: 552, h: 172, w: 14, color: biome.floraColors[0], phase: 0.9 },
+      { x: 748, baseY: 556, h: 120, w: 11, color: biome.floraColors[1], phase: 2.1 },
+      { x: 696, baseY: 560, h: 84, w: 10, color: biome.floraColors[2], phase: 3.6 }
     ];
     if (biome.id === 'kelp') {
       kelpStalks.push(
-        { x: 142, baseY: 562, h: 215, w: 15, color: biome.kelpColors[1], phase: 0.6 },
-        { x: 652, baseY: 560, h: 205, w: 15, color: biome.kelpColors[0], phase: 2.8 }
+        { x: 138, baseY: 562, h: 240, w: 13, color: biome.floraColors[1], phase: 0.6 },
+        { x: 656, baseY: 560, h: 225, w: 13, color: biome.floraColors[0], phase: 2.8 }
       );
     }
 
-    // Fish schools
+    // Realistic countershaded schooling fish with depth parallax
     fishList = [];
     for (let i = 0; i < w.fishCount; i++) {
+      const depthLayer = i % 3 === 0 ? 0.55 : i % 3 === 1 ? 0.8 : 1.0; // far, mid, near
       const dir = i % 2 === 0 ? 1 : -1;
       const band = i % 3;
       const baseY = band === 0 ? randRange(75, 195) : band === 1 ? randRange(215, 345) : randRange(365, 470);
       fishList.push({
-        x: randRange(40, LOGICAL_W - 40),
+        x: randRange(35, LOGICAL_W - 35),
         y: baseY,
         baseY,
         dir,
-        speed: randRange(18, 38) * (biome.id === 'abyss' ? 0.72 : 1),
-        size: randRange(0.55, 1.05),
+        depth: depthLayer,
+        speed: randRange(18, 36) * depthLayer * (biome.id === 'abyss' ? 0.72 : 1),
+        size: randRange(0.7, 1.05) * depthLayer,
         phase: randRange(0, Math.PI * 2),
-        color: i % 3 === 0 ? w.fishSecondary : w.fishColor,
-        accent: w.fishAccent,
+        backColor: w.fishBack,
+        bellyColor: w.fishBelly,
+        finColor: w.fishFin,
         glow: biome.id === 'crystals' || biome.id === 'abyss',
         vxBoost: 0,
         vyBoost: 0
       });
     }
 
-    // Bioluminescent jellyfish
+    // Translucent deep-sea jellyfish
     jellies = [];
     for (let i = 0; i < w.jellies; i++) {
       jellies.push({
         x: randRange(90, LOGICAL_W - 90),
         y: randRange(110, 430),
-        size: randRange(13, 21),
+        size: randRange(14, 22),
         phase: randRange(0, Math.PI * 2),
-        driftX: randRange(-9, 9),
-        hue: i % 2 === 0 ? '#68f2ff' : '#d58cff'
+        driftX: randRange(-7, 7),
+        tint: i % 2 === 0 ? [122, 225, 255] : [188, 165, 255]
       });
     }
 
-    // Signature biome marine creature (Sea Turtle / Manta Ray / Anglerfish)
+    // Signature realistic marine animal
     if (w.special === 'turtle' || w.special === 'manta' || w.special === 'angler') {
       specialCritter = {
         type: w.special,
-        x: w.special === 'angler' ? 680 : 120,
-        y: w.special === 'angler' ? 415 : 150,
+        x: w.special === 'angler' ? 670 : 140,
+        y: w.special === 'angler' ? 405 : 155,
         dir: w.special === 'angler' ? -1 : 1,
-        speed: w.special === 'manta' ? 28 : w.special === 'turtle' ? 22 : 16,
+        speed: w.special === 'manta' ? 24 : w.special === 'turtle' ? 19 : 14,
         phase: 0
       };
     } else {
       specialCritter = null;
     }
 
-    // Ambient bubbles
+    // Distant passing deep-water whale silhouette in open pelagic canyons
+    distantWhale = w.whaleChance
+      ? { x: -160, y: randRange(125, 240), dir: 1, speed: 9.5, phase: 0 }
+      : null;
+
+    // Ambient cavitation bubbles
     if (!bubbles.length) {
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < 24; i++) {
         bubbles.push({
           x: randRange(20, LOGICAL_W - 20),
           y: randRange(20, LOGICAL_H),
-          r: randRange(1.8, 5.5),
-          vy: randRange(18, 44),
+          r: randRange(1.4, 4.4),
+          vy: randRange(16, 40),
           wobble: randRange(0, Math.PI * 2)
         });
       }
     }
 
-    // Floating marine snow / bioluminescent plankton motes
-    motes = [];
-    for (let i = 0; i < 26; i++) {
-      motes.push({
+    // Suspended underwater marine snow / organic detritus (with depth-of-field bokeh radii!)
+    marineSnow = [];
+    for (let i = 0; i < 38; i++) {
+      const bokeh = i < 7;
+      marineSnow.push({
         x: randRange(0, LOGICAL_W),
-        y: randRange(20, LOGICAL_H - 30),
-        r: randRange(1, 2.4),
-        vx: randRange(-8, 12),
-        vy: randRange(-5, 5),
+        y: randRange(18, LOGICAL_H - 20),
+        r: bokeh ? randRange(3.2, 5.5) : randRange(0.9, 2.0),
+        bokeh,
+        vx: randRange(-6, 10),
+        vy: randRange(2, 9),
         phase: randRange(0, Math.PI * 2)
       });
+    }
+
+    // Hydrothermal black-smoker plumes for Zone 5
+    smokePuffs = [];
+    if (biome.id === 'abyss') {
+      const vents = [112, 690, 258];
+      for (let i = 0; i < 18; i++) {
+        const vx = vents[i % vents.length];
+        smokePuffs.push({
+          originX: vx,
+          x: vx + randRange(-8, 8),
+          y: randRange(320, 475),
+          r: randRange(10, 26),
+          vy: randRange(14, 28),
+          alpha: randRange(0.08, 0.22)
+        });
+      }
     }
   }
 
   // =========================================================================
-  // DYNAMIC RENDERERS (LIGHTING, WILDLIFE, SHELLS, SUBMARINE, FX, LOUPE)
+  // VOLUMETRIC LIGHTING, CAUSTICS, WILDLIFE, CLAMS & RESEARCH SUBMERSIBLE
   // =========================================================================
 
-  function renderLightShaftsAndCaustics(t, biome) {
+  function renderUnderwaterAtmosphere(t, biome) {
     const eco = perfTier === 'eco' || profile.quality === 'eco' || reducedMotion;
-
-    // 1. Animated volumetric god-rays
     ctx.save();
+
+    // 1. Soft volumetric Snell's Window light shafts
     const rayCount = eco ? 3 : 5;
     for (let i = 0; i < rayCount; i++) {
-      const sway = reducedMotion ? 0 : Math.sin(t * 0.45 + i * 1.35) * 18;
-      const topX = 95 + i * 158 + sway;
-      const topW = 36 + (i % 2) * 32;
-      const botX = topX - 150 + sway * 0.6;
-      const botW = topW * 2.5;
-      const g = ctx.createLinearGradient(topX, 0, botX, LOGICAL_H * 0.92);
+      const sway = reducedMotion ? 0 : Math.sin(t * 0.38 + i * 1.4) * 22;
+      const cx = 85 + i * 165 + sway;
+      const spread = 46 + (i % 2) * 28;
+      const g = ctx.createLinearGradient(cx, 0, cx - 125, LOGICAL_H * 0.88);
       g.addColorStop(0, biome.rayColor);
+      g.addColorStop(0.65, biome.rayColor.replace(/[\d.]+\)$/, '0.04)'));
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(topX, 0);
-      ctx.lineTo(topX + topW, 0);
-      ctx.lineTo(botX + botW, LOGICAL_H * 0.92);
-      ctx.lineTo(botX, LOGICAL_H * 0.92);
+      ctx.moveTo(cx - spread * 0.5, 0);
+      ctx.lineTo(cx + spread * 0.65, 0);
+      ctx.lineTo(cx - 125 + spread * 1.8, LOGICAL_H * 0.88);
+      ctx.lineTo(cx - 125 - spread * 0.8, LOGICAL_H * 0.88);
       ctx.closePath();
       ctx.fill();
     }
 
-    // 2. Animated undulating water surface wave ribbon
-    ctx.fillStyle = biome.surfaceColor;
+    // 2. Realistic shimmering refractive surface wave band
+    ctx.fillStyle = biome.zenithGlow;
+    ctx.globalAlpha = 0.45;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    for (let x = 0; x <= LOGICAL_W; x += 40) {
-      const wave = reducedMotion ? 10 : Math.sin(x * 0.015 + t * 1.8) * 6 + Math.cos(x * 0.028 - t * 1.1) * 4 + 12;
-      ctx.lineTo(x, wave);
+    for (let x = 0; x <= LOGICAL_W; x += 28) {
+      const w1 = reducedMotion ? 8 : Math.sin(x * 0.017 + t * 1.65) * 4.5 + Math.cos(x * 0.031 - t * 1.05) * 3 + 9;
+      ctx.lineTo(x, w1);
     }
     ctx.lineTo(LOGICAL_W, 0);
     ctx.closePath();
     ctx.fill();
+    ctx.globalAlpha = 1;
 
-    // 3. Subtle caustic shimmer ribbons on seafloor (skipped in eco mode)
+    // 3. Dual-layer organic caustic light network on the seabed & lower water
     if (!eco) {
       ctx.strokeStyle = biome.causticColor;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const cx = ((i * 220 + t * 24) % (LOGICAL_W + 140)) - 70;
-        const cy = 516 + Math.sin(t * 1.4 + i) * 6;
-        ctx.moveTo(cx - 42, cy);
-        ctx.quadraticCurveTo(cx, cy - 9, cx + 42, cy + 2);
+      ctx.lineWidth = 1.8;
+      for (let layer = 0; layer < 2; layer++) {
+        ctx.beginPath();
+        const baseY = 505 + layer * 18;
+        for (let x = 0; x <= LOGICAL_W; x += 18) {
+          const y = baseY + Math.sin(x * 0.032 + t * (1.5 + layer * 0.6) + layer * 2) * 5.5 +
+            Math.cos(x * 0.055 - t * 1.2) * 3;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
     }
 
-    // 4. Hydrothermal rising heat plumes in Abyssal Trench
-    if (biome.id === 'abyss' && !eco) {
-      for (const vx of [118, 682, 268]) {
-        const pulse = 0.55 + 0.45 * Math.sin(t * 2.5 + vx);
-        const g = ctx.createRadialGradient(vx, 470, 4, vx, 430, 68);
-        g.addColorStop(0, `rgba(255, 132, 62, ${0.14 * pulse})`);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
+    // 4. Rising black-smoker thermal plumes in Hadal Trench
+    if (biome.id === 'abyss') {
+      for (const sm of smokePuffs) {
+        if (!reducedMotion) {
+          sm.y -= sm.vy * 0.016;
+          sm.x += Math.sin(t + sm.y * 0.02) * 0.35 + 0.12;
+          sm.r += 0.08;
+          if (sm.y < 290) {
+            sm.y = 468;
+            sm.x = sm.originX + randRange(-6, 6);
+            sm.r = randRange(8, 15);
+          }
+        }
+        const g = ctx.createRadialGradient(sm.x, sm.y, 2, sm.x, sm.y, sm.r);
+        g.addColorStop(0, `rgba(22, 24, 30, ${sm.alpha})`);
+        g.addColorStop(1, 'rgba(10, 12, 18, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(vx, 445, 68, 0, Math.PI * 2);
+        ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
         ctx.fill();
       }
     }
+
     ctx.restore();
   }
 
   function renderKelp(t) {
     for (const k of kelpStalks) {
-      const sway = reducedMotion ? 0 : Math.sin(t * 1.25 + k.phase) * 14;
+      const sway = reducedMotion ? 0 : Math.sin(t * 1.1 + k.phase) * 15;
       ctx.save();
       ctx.strokeStyle = k.color;
       ctx.fillStyle = k.color;
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = 3.6;
       ctx.lineCap = 'round';
-      ctx.globalAlpha = 0.78;
+      ctx.globalAlpha = 0.72;
       ctx.beginPath();
       ctx.moveTo(k.x, k.baseY);
-      ctx.quadraticCurveTo(k.x + sway * 0.5, k.baseY - k.h * 0.55, k.x + sway, k.baseY - k.h);
+      ctx.bezierCurveTo(k.x + sway * 0.3, k.baseY - k.h * 0.35, k.x + sway * 0.7, k.baseY - k.h * 0.7, k.x + sway, k.baseY - k.h);
       ctx.stroke();
 
-      // Frond leaves along the stalk
-      const steps = perfTier === 'eco' ? 3 : 5;
+      const steps = perfTier === 'eco' ? 3 : 6;
       for (let i = 1; i <= steps; i++) {
-        const f = i / (steps + 0.6);
+        const f = i / (steps + 0.5);
         const lx = k.x + sway * f * f;
         const ly = k.baseY - k.h * f;
         const side = i % 2 === 0 ? 1 : -1;
+        const frondSway = reducedMotion ? 0 : Math.sin(t * 1.8 + k.phase + i) * 0.14;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(side * 0.42 + frondSway);
         ctx.beginPath();
-        ctx.ellipse(lx + side * (k.w * 0.65), ly, k.w * 0.8, 5.2, side * 0.35, 0, Math.PI * 2);
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(side * k.w * 1.1, -6, side * k.w * 2.1, 2);
+        ctx.quadraticCurveTo(side * k.w * 0.9, 6, 0, 0);
         ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }
   }
 
-  function updateAndRenderWildlife(dt, t, biome) {
+  function updateAndRenderWildlife(dt, t) {
     const eco = perfTier === 'eco' || profile.quality === 'eco';
-    const maxFish = eco ? Math.min(5, fishList.length) : fishList.length;
 
-    // 1. Centerpiece marine creature (Sea Turtle / Manta Ray / Anglerfish)
+    // 0. Distant passing humpback whale silhouette in deep water fog
+    if (distantWhale && !eco) {
+      if (!reducedMotion) {
+        distantWhale.phase += dt * 0.9;
+        distantWhale.x += distantWhale.dir * distantWhale.speed * dt;
+        distantWhale.y += Math.sin(distantWhale.phase) * 3 * dt;
+        if (distantWhale.x > LOGICAL_W + 220) {
+          distantWhale.x = -220;
+          distantWhale.y = randRange(120, 240);
+        }
+      }
+      drawDistantWhale(distantWhale);
+    }
+
+    // 1. Centerpiece realistic marine creature
     if (specialCritter) {
       const sc = specialCritter;
       if (!reducedMotion) {
-        sc.phase += dt * 2.1;
+        sc.phase += dt * 1.85;
         sc.x += sc.dir * sc.speed * dt;
-        sc.y += Math.sin(sc.phase * 0.7) * 8 * dt;
-        if (sc.dir > 0 && sc.x > LOGICAL_W + 90) {
+        sc.y += Math.sin(sc.phase * 0.7) * 7 * dt;
+        if (sc.dir > 0 && sc.x > LOGICAL_W + 100) {
           sc.dir = -1;
-          sc.y = randRange(110, 420);
-        } else if (sc.dir < 0 && sc.x < -90) {
+          sc.y = randRange(105, 420);
+        } else if (sc.dir < 0 && sc.x < -100) {
           sc.dir = 1;
-          sc.y = randRange(110, 420);
+          sc.y = randRange(105, 420);
         }
       }
-      drawSpecialCritter(sc);
+      drawRealisticCritter(sc);
     }
 
-    // 2. Schooling fish
+    // 2. Countershaded schooling fish
+    const maxFish = eco ? Math.min(6, fishList.length) : fishList.length;
     for (let i = 0; i < maxFish; i++) {
       const f = fishList[i];
       if (!reducedMotion) {
-        f.phase += dt * (4.5 + f.speed * 0.06);
-        // Gentle scatter away from fast-moving submarine
+        f.phase += dt * (4.2 + f.speed * 0.06);
         const dx = f.x - sub.px;
         const dy = f.y - sub.py;
         const d2 = dx * dx + dy * dy;
-        if (d2 < 6400 && sub.speed > 40) {
+        if (d2 < 6800 && sub.speed > 35) {
           const d = Math.max(12, Math.sqrt(d2));
-          f.vxBoost += (dx / d) * 140 * dt;
-          f.vyBoost += (dy / d) * 140 * dt;
+          f.vxBoost += (dx / d) * 145 * dt;
+          f.vyBoost += (dy / d) * 145 * dt;
         }
         f.vxBoost *= Math.pow(0.18, dt);
         f.vyBoost *= Math.pow(0.18, dt);
 
         f.x += (f.dir * f.speed + f.vxBoost) * dt;
-        f.y = f.baseY + Math.sin(f.phase * 0.45) * 9 + f.vyBoost * 0.25;
-        if (f.dir > 0 && f.x > LOGICAL_W + 40) f.x = -40;
-        if (f.dir < 0 && f.x < -40) f.x = LOGICAL_W + 40;
+        f.y = f.baseY + Math.sin(f.phase * 0.42) * 8 + f.vyBoost * 0.25;
+        if (f.dir > 0 && f.x > LOGICAL_W + 45) f.x = -45;
+        if (f.dir < 0 && f.x < -45) f.x = LOGICAL_W + 45;
       }
-      drawFish(f, biome);
+      drawRealisticFish(f);
     }
 
-    // 3. Bioluminescent jellyfish
+    // 3. Translucent moon / crystal jellyfish
     const maxJellies = eco ? Math.min(2, jellies.length) : jellies.length;
     for (let i = 0; i < maxJellies; i++) {
       const j = jellies[i];
       if (!reducedMotion) {
-        j.phase += dt * 1.9;
+        j.phase += dt * 1.65;
         const pulse = Math.max(0, Math.sin(j.phase));
-        j.y -= (6 + pulse * 14) * dt;
-        j.x += (j.driftX + Math.sin(j.phase * 0.5) * 8) * dt;
-        if (j.y < -45) {
-          j.y = LOGICAL_H + 35;
+        j.y -= (5 + pulse * 13) * dt;
+        j.x += (j.driftX + Math.sin(j.phase * 0.45) * 6) * dt;
+        if (j.y < -52) {
+          j.y = LOGICAL_H + 40;
           j.x = randRange(70, LOGICAL_W - 70);
         }
         if (j.x < 30) j.x = LOGICAL_W - 30;
         if (j.x > LOGICAL_W - 30) j.x = 30;
       }
-      drawJellyfish(j, t);
+      drawRealisticJellyfish(j, t);
     }
   }
 
-  function drawFish(f) {
+  function drawDistantWhale(w) {
     ctx.save();
-    ctx.translate(f.x, f.y);
-    ctx.scale(f.dir * f.size, f.size);
-    ctx.globalAlpha = f.glow ? 0.62 : 0.44;
-    const wag = reducedMotion ? 0 : Math.sin(f.phase) * 3.8;
+    ctx.translate(w.x, w.y);
+    ctx.scale(w.dir, 1);
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = '#031524';
+    const fluke = reducedMotion ? 0 : Math.sin(w.phase * 1.3) * 7;
 
-    // Tail fin
-    ctx.fillStyle = f.accent;
+    // Streamlined whale body
     ctx.beginPath();
-    ctx.moveTo(-11, 0);
-    ctx.lineTo(-21, -7 + wag * 0.7);
-    ctx.lineTo(-18, wag * 0.3);
-    ctx.lineTo(-21, 7 + wag * 0.7);
+    ctx.moveTo(78, 2);
+    ctx.quadraticCurveTo(46, -19, -8, -14);
+    ctx.quadraticCurveTo(-54, -9, -86, -2 + fluke * 0.4);
+    ctx.lineTo(-108, -16 + fluke);
+    ctx.quadraticCurveTo(-96, -2 + fluke * 0.4, -106, 13 + fluke);
+    ctx.lineTo(-85, 4 + fluke * 0.4);
+    ctx.quadraticCurveTo(-36, 14, 24, 15);
+    ctx.quadraticCurveTo(64, 14, 78, 2);
     ctx.closePath();
     ctx.fill();
 
-    // Body
-    ctx.fillStyle = f.color;
+    // Long sweeping pectoral fin
     ctx.beginPath();
-    ctx.moveTo(-13, 0);
-    ctx.quadraticCurveTo(0, -10.5, 13, 0);
-    ctx.quadraticCurveTo(0, 10.5, -13, 0);
+    ctx.moveTo(26, 9);
+    ctx.quadraticCurveTo(6, 32, -16, 30);
+    ctx.quadraticCurveTo(4, 18, 12, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRealisticFish(f) {
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.scale(f.dir * f.size, f.size);
+    ctx.globalAlpha = 0.25 + f.depth * 0.34;
+    const wag = reducedMotion ? 0 : Math.sin(f.phase) * 3.4;
+
+    // Forked caudal fin
+    ctx.fillStyle = f.finColor;
+    ctx.globalAlpha *= 0.85;
+    ctx.beginPath();
+    ctx.moveTo(-12, 0);
+    ctx.lineTo(-23, -7.5 + wag * 0.7);
+    ctx.lineTo(-17, wag * 0.25);
+    ctx.lineTo(-23, 7.5 + wag * 0.7);
+    ctx.closePath();
     ctx.fill();
 
-    // Subtle stripe + eye
-    ctx.fillStyle = f.accent;
-    ctx.fillRect(-3, -6, 2.5, 12);
-    ctx.fillStyle = '#04162c';
+    // Dorsal & pectoral fins
     ctx.beginPath();
-    ctx.arc(7, -1.8, 1.8, 0, Math.PI * 2);
+    ctx.moveTo(-4, -5.5);
+    ctx.quadraticCurveTo(2, -11, 7, -4.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Countershaded streamlined body (darker dorsal back -> silvery belly)
+    const bodyG = ctx.createLinearGradient(0, -8, 0, 8);
+    bodyG.addColorStop(0, f.backColor);
+    bodyG.addColorStop(0.52, f.bellyColor);
+    bodyG.addColorStop(1, '#ffffff');
+    ctx.fillStyle = bodyG;
+    ctx.beginPath();
+    ctx.moveTo(-14, 0);
+    ctx.bezierCurveTo(-6, -8.5, 8, -8, 15, 0);
+    ctx.bezierCurveTo(8, 7.5, -6, 7.5, -14, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle metallic lateral line glint
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-9, -1);
+    ctx.quadraticCurveTo(2, -2.5, 11, -0.5);
+    ctx.stroke();
+
+    // Realistic dark iris
+    ctx.fillStyle = '#061522';
+    ctx.beginPath();
+    ctx.arc(9.5, -1.3, 1.5, 0, Math.PI * 2);
     ctx.fill();
 
     if (f.glow) {
-      ctx.fillStyle = 'rgba(130, 255, 250, 0.3)';
+      const gg = ctx.createRadialGradient(5, 0, 1, 5, 0, 14);
+      gg.addColorStop(0, 'rgba(130, 232, 255, 0.28)');
+      gg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gg;
       ctx.beginPath();
-      ctx.arc(4, 0, 14, 0, Math.PI * 2);
+      ctx.arc(5, 0, 14, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  function drawSpecialCritter(sc) {
+  function drawRealisticCritter(sc) {
     ctx.save();
     ctx.translate(sc.x, sc.y);
     ctx.scale(sc.dir, 1);
 
     if (sc.type === 'turtle') {
-      ctx.globalAlpha = 0.42;
-      const flap = reducedMotion ? 0 : Math.sin(sc.phase * 1.4) * 0.42;
-      // Flippers
-      ctx.fillStyle = '#2fd1b2';
+      ctx.globalAlpha = 0.46;
+      const stroke = reducedMotion ? 0 : Math.sin(sc.phase * 1.25);
+      // Long hydrofoil front flipper
+      ctx.fillStyle = '#337d75';
       ctx.save();
-      ctx.translate(6, 7);
-      ctx.rotate(flap);
+      ctx.translate(8, 5);
+      ctx.rotate(stroke * 0.48);
       ctx.beginPath();
-      ctx.ellipse(2, 9, 13, 5, 0.45, 0, Math.PI * 2);
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(10, 14, -4, 24);
+      ctx.quadraticCurveTo(-8, 12, -5, 1);
+      ctx.closePath();
       ctx.fill();
       ctx.restore();
+      // Rear flipper
       ctx.save();
-      ctx.translate(-14, 6);
-      ctx.rotate(-flap * 0.6);
+      ctx.translate(-17, 5);
+      ctx.rotate(-stroke * 0.28);
       ctx.beginPath();
-      ctx.ellipse(-2, 6, 8, 3.5, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(-4, 4, 8, 3.4, -0.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       // Head
+      ctx.fillStyle = '#3f8c80';
       ctx.beginPath();
-      ctx.ellipse(24, -1, 8, 5.5, 0.08, 0, Math.PI * 2);
+      ctx.ellipse(25, -1, 8.5, 5, 0.08, 0, Math.PI * 2);
       ctx.fill();
-      // Domed shell
-      ctx.fillStyle = '#188885';
+      // Shaded olive-bronze carapace
+      const shellG = ctx.createLinearGradient(0, -13, 0, 12);
+      shellG.addColorStop(0, '#5a8f72');
+      shellG.addColorStop(0.6, '#265c54');
+      shellG.addColorStop(1, '#153a38');
+      ctx.fillStyle = shellG;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 21, 11.5, -0.05, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#7bf5d8';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(180, 232, 210, 0.35)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     } else if (sc.type === 'manta') {
-      ctx.globalAlpha = 0.36;
-      const flap = reducedMotion ? 0 : Math.sin(sc.phase * 1.15) * 11;
-      ctx.fillStyle = '#1c6d87';
+      ctx.globalAlpha = 0.38;
+      const wing = reducedMotion ? 0 : Math.sin(sc.phase * 1.1) * 14;
+      const mg = ctx.createLinearGradient(0, -32, 0, 32);
+      mg.addColorStop(0, '#133a4f');
+      mg.addColorStop(0.5, '#29657c');
+      mg.addColorStop(1, '#0e2b3d');
+      ctx.fillStyle = mg;
       ctx.beginPath();
-      ctx.moveTo(26, 0);
-      ctx.quadraticCurveTo(4, -28 + flap, -18, -8);
-      ctx.lineTo(-42, 0);
-      ctx.lineTo(-18, 8);
-      ctx.quadraticCurveTo(4, 28 - flap, 26, 0);
+      ctx.moveTo(28, -4);
+      ctx.quadraticCurveTo(22, -8, 14, -10);
+      ctx.quadraticCurveTo(0, -38 + wing, -14, -12);
+      ctx.lineTo(-26, -3);
+      ctx.lineTo(-56, 0);
+      ctx.lineTo(-26, 3);
+      ctx.lineTo(-14, 12);
+      ctx.quadraticCurveTo(0, 38 - wing, 14, 10);
+      ctx.quadraticCurveTo(22, 8, 28, 4);
+      ctx.lineTo(22, 0);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#8ef5ea';
-      ctx.lineWidth = 1.4;
+      // Subtle pale ventral gill edge
+      ctx.strokeStyle = 'rgba(195, 240, 248, 0.35)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     } else if (sc.type === 'angler') {
-      ctx.globalAlpha = 0.52;
-      const bob = reducedMotion ? 0 : Math.sin(sc.phase * 2) * 3;
-      // Lure stem & glowing orb
-      ctx.strokeStyle = '#74d6ff';
-      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = 0.56;
+      const bob = reducedMotion ? 0 : Math.sin(sc.phase * 1.9) * 3;
+      // Esca filament + bioluminescent lure illuminating face
+      ctx.strokeStyle = 'rgba(145, 220, 255, 0.55)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(10, -8);
-      ctx.quadraticCurveTo(24, -22, 30, -8 + bob);
+      ctx.moveTo(9, -8);
+      ctx.bezierCurveTo(22, -26, 30, -18, 32, -7 + bob);
       ctx.stroke();
-      const lg = ctx.createRadialGradient(30, -6 + bob, 1, 30, -6 + bob, 22);
-      lg.addColorStop(0, '#fff7a8');
-      lg.addColorStop(0.35, 'rgba(92, 245, 255, 0.65)');
+
+      const lg = ctx.createRadialGradient(32, -6 + bob, 1, 32, -6 + bob, 28);
+      lg.addColorStop(0, '#ffffff');
+      lg.addColorStop(0.25, 'rgba(140, 240, 255, 0.72)');
+      lg.addColorStop(0.6, 'rgba(72, 185, 235, 0.18)');
       lg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = lg;
       ctx.beginPath();
-      ctx.arc(30, -6 + bob, 22, 0, Math.PI * 2);
+      ctx.arc(32, -6 + bob, 28, 0, Math.PI * 2);
       ctx.fill();
-      // Body silhouette
-      ctx.fillStyle = '#132b4f';
+
+      const ag = ctx.createRadialGradient(14, -4, 3, 0, 0, 26);
+      ag.addColorStop(0, '#2a4d66');
+      ag.addColorStop(1, '#091524');
+      ctx.fillStyle = ag;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 19, 13, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 20, 14, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Tail
       ctx.beginPath();
       ctx.moveTo(-17, 0);
-      ctx.lineTo(-28, -9);
-      ctx.lineTo(-28, 9);
+      ctx.lineTo(-30, -9);
+      ctx.lineTo(-27, 0);
+      ctx.lineTo(-30, 9);
       ctx.closePath();
-      ctx.fill();
-      // Eye
-      ctx.fillStyle = '#ffcf5c';
-      ctx.beginPath();
-      ctx.arc(9, -3, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  function drawJellyfish(j, t) {
+  function drawRealisticJellyfish(j, t) {
     ctx.save();
     ctx.translate(j.x, j.y);
-    const squish = reducedMotion ? 0 : Math.sin(j.phase) * 0.14;
-    const rx = j.size * (1 + squish);
-    const ry = j.size * 0.72 * (1 - squish * 0.8);
+    const [r, g, b] = j.tint;
+    const pulse = reducedMotion ? 0 : Math.sin(j.phase);
+    const rx = j.size * (1 + pulse * 0.14);
+    const ry = j.size * 0.72 * (1 - pulse * 0.1);
 
-    // Glow halo
-    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, j.size * 2.2);
-    g.addColorStop(0, j.hue + '45');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
+    // Subtle bioluminescent water scatter
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, j.size * 2.3);
+    halo.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.24)`);
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(0, 0, j.size * 2.2, 0, Math.PI * 2);
+    ctx.arc(0, 0, j.size * 2.3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Trailing tentacles
-    ctx.strokeStyle = j.hue;
-    ctx.globalAlpha = 0.45;
-    ctx.lineWidth = 1.6;
-    for (let k = -1.5; k <= 1.5; k += 1) {
-      const tx = k * (rx * 0.36);
+    // Gossamer oral arms & tentacles
+    ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.38)`;
+    ctx.lineWidth = 1.25;
+    for (let k = -2; k <= 2; k++) {
+      const tx = k * (rx * 0.28);
+      const len = j.size * (1.8 + (k === 0 ? 0.55 : 0));
+      const wave = reducedMotion ? 0 : Math.sin(t * 2.6 + j.phase + k * 0.8) * 5.5;
       ctx.beginPath();
       ctx.moveTo(tx, 2);
-      const wave = reducedMotion ? 0 : Math.sin(t * 3 + j.phase + k) * 5;
-      ctx.quadraticCurveTo(tx + wave, j.size * 0.9, tx - wave * 0.6, j.size * 1.85);
+      ctx.bezierCurveTo(tx + wave, len * 0.4, tx - wave * 0.7, len * 0.75, tx + wave * 0.5, len);
       ctx.stroke();
     }
 
-    // Translucent bell
-    ctx.globalAlpha = 0.56;
-    ctx.fillStyle = j.hue;
+    // Translucent glass-like umbrella bell
+    const bellG = ctx.createRadialGradient(-rx * 0.2, -ry * 0.5, 2, 0, 0, rx);
+    bellG.addColorStop(0, `rgba(255, 255, 255, 0.48)`);
+    bellG.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, 0.34)`);
+    bellG.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.14)`);
+    ctx.fillStyle = bellG;
     ctx.beginPath();
     ctx.arc(0, 2, rx, Math.PI, 0, false);
-    ctx.quadraticCurveTo(0, ry * 0.45, -rx, 2);
+    ctx.quadraticCurveTo(0, ry * 0.35, -rx, 2);
     ctx.fill();
+    ctx.strokeStyle = `rgba(230, 250, 255, 0.42)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
-    ctx.globalAlpha = 0.4;
-    ctx.beginPath();
-    ctx.ellipse(-rx * 0.25, -ry * 0.45, rx * 0.24, ry * 0.15, -0.4, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
   }
 
-  function updateAndRenderAmbientParticles(dt, t, biome) {
+  function updateAndRenderMarineSnow(dt, t, biome) {
     const eco = perfTier === 'eco' || profile.quality === 'eco';
-    const bCount = eco ? Math.min(12, bubbles.length) : bubbles.length;
+    const bCount = eco ? Math.min(10, bubbles.length) : bubbles.length;
+    const floodlight = hasUpgrade('floodlight');
 
     ctx.save();
-    // Rising ambient bubbles
+    // Rising cavitation bubbles
     for (let i = 0; i < bCount; i++) {
       const b = bubbles[i];
       if (!reducedMotion) {
         b.y -= b.vy * dt;
-        b.x += Math.sin(t * 1.6 + b.wobble) * 10 * dt;
+        b.x += Math.sin(t * 1.4 + b.wobble) * 9 * dt;
         if (b.y < -12) {
           b.y = LOGICAL_H + 10;
           b.x = randRange(20, LOGICAL_W - 20);
         }
       }
-      ctx.strokeStyle = 'rgba(205, 255, 255, 0.34)';
-      ctx.fillStyle = 'rgba(170, 255, 255, 0.12)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(218, 250, 255, 0.34)';
+      ctx.fillStyle = 'rgba(205, 248, 255, 0.08)';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
-    // Drifting plankton / marine snow motes
-    if (!eco) {
-      const current = biome.difficulty.currentStrength * 18;
-      for (const m of motes) {
-        if (!reducedMotion) {
-          m.x += (m.vx + current) * dt;
-          m.y += (m.vy + Math.sin(t + m.phase) * 4) * dt;
-          if (m.x > LOGICAL_W + 8) m.x = -8;
-          if (m.x < -8) m.x = LOGICAL_W + 8;
-          if (m.y > LOGICAL_H - 18) m.y = 24;
-          if (m.y < 18) m.y = LOGICAL_H - 22;
-        }
-        const alpha = 0.2 + 0.25 * Math.sin(t * 2 + m.phase);
-        ctx.fillStyle = biome.id === 'ruins'
-          ? `rgba(255, 224, 138, ${alpha})`
-          : biome.id === 'abyss'
-            ? `rgba(110, 245, 255, ${alpha + 0.12})`
-            : `rgba(200, 255, 250, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fill();
+    // Marine snow & depth-of-field bokeh silt (glints inside ROV headlight cone!)
+    const sCount = eco ? Math.min(14, marineSnow.length) : marineSnow.length;
+    const current = biome.difficulty.currentStrength * 16;
+    for (let i = 0; i < sCount; i++) {
+      const m = marineSnow[i];
+      if (!reducedMotion) {
+        m.x += (m.vx + current) * dt;
+        m.y += (m.vy + Math.sin(t + m.phase) * 3) * dt;
+        if (m.x > LOGICAL_W + 10) m.x = -10;
+        if (m.x < -10) m.x = LOGICAL_W + 10;
+        if (m.y > LOGICAL_H - 12) m.y = 18;
       }
+
+      // Check if illuminated by the submersible's LED floodlight cone
+      const dx = (m.x - sub.px) * sub.facing;
+      const dy = Math.abs(m.y - sub.py);
+      const beamLen = floodlight ? 235 : 145;
+      const inBeam = dx > 18 && dx < beamLen && dy < (16 + dx * (floodlight ? 0.32 : 0.22));
+
+      const baseA = m.bokeh ? 0.09 : 0.22;
+      const alpha = inBeam ? Math.min(0.75, baseA + 0.42 * (1 - dx / beamLen)) : baseA;
+      ctx.fillStyle = inBeam
+        ? `rgba(245, 252, 232, ${alpha})`
+        : `rgba(195, 238, 248, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -1068,35 +1266,35 @@
     const elapsed = (performance.now() - hintStart) / 1000;
 
     ctx.save();
-    // Expanding sonar sweep wave from origin
-    const waveR = ((elapsed * 220) % 420);
-    const waveAlpha = Math.max(0, 0.45 * (1 - waveR / 420));
-    ctx.strokeStyle = `rgba(114, 255, 232, ${waveAlpha})`;
-    ctx.lineWidth = 2.5;
+    // Active multibeam sonar sweep ring
+    const waveR = (elapsed * 210) % 440;
+    const waveAlpha = Math.max(0, 0.48 * (1 - waveR / 440));
+    ctx.strokeStyle = `rgba(94, 234, 212, ${waveAlpha})`;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.arc(CENTER_X, CENTER_Y, waveR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Dashed gold X-axis leg: (0,0) -> (gx,0)
+    // Gold X-axis vector leg
     if (gx !== 0) {
-      ctx.strokeStyle = '#ffdf62';
-      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#f6cc68';
+      ctx.lineWidth = 5;
       ctx.lineCap = 'round';
       ctx.setLineDash([10, 7]);
-      ctx.lineDashOffset = reducedMotion ? 0 : -t * 28;
+      ctx.lineDashOffset = reducedMotion ? 0 : -t * 26;
       ctx.beginPath();
       ctx.moveTo(CENTER_X, CENTER_Y);
       ctx.lineTo(tx, CENTER_Y);
       ctx.stroke();
     }
 
-    // Dashed aqua Y-axis leg: (gx,0) -> (gx,gy)
+    // Aqua Y-axis vector leg
     if (gy !== 0) {
-      ctx.strokeStyle = '#64ffdc';
-      ctx.lineWidth = 5.5;
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 4.6;
       ctx.lineCap = 'round';
       ctx.setLineDash([9, 7]);
-      ctx.lineDashOffset = reducedMotion ? 0 : -t * 28;
+      ctx.lineDashOffset = reducedMotion ? 0 : -t * 26;
       ctx.beginPath();
       ctx.moveTo(tx, CENTER_Y);
       ctx.lineTo(tx, ty);
@@ -1104,28 +1302,28 @@
     }
     ctx.setLineDash([]);
 
-    // Deep-Scan Sonar upgrade: show unit-by-unit hop dots along X and Y!
+    // Multibeam Sonar upgrade unit ticks
     if (deepScan) {
       const sx = Math.sign(gx);
       for (let i = 1; i <= Math.abs(gx); i++) {
-        ctx.fillStyle = '#fff39c';
+        ctx.fillStyle = '#fae8a5';
         ctx.beginPath();
-        ctx.arc(X(sx * i), CENTER_Y, 4.5, 0, Math.PI * 2);
+        ctx.arc(X(sx * i), CENTER_Y, 4.2, 0, Math.PI * 2);
         ctx.fill();
       }
       const sy = Math.sign(gy);
       for (let j = 1; j <= Math.abs(gy); j++) {
-        ctx.fillStyle = '#a5fff1';
+        ctx.fillStyle = '#a2fff0';
         ctx.beginPath();
-        ctx.arc(tx, Y(sy * j), 4.5, 0, Math.PI * 2);
+        ctx.arc(tx, Y(sy * j), 4.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Pulsing target beacon ring
-    const pulse = 26 + (reducedMotion ? 0 : Math.sin(t * 5.5) * 4);
-    ctx.strokeStyle = '#fcff98';
-    ctx.lineWidth = 3;
+    // Target sonar lock brackets
+    const pulse = 25 + (reducedMotion ? 0 : Math.sin(t * 5.2) * 3.5);
+    ctx.strokeStyle = '#f8e68a';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.arc(tx, ty, pulse, 0, Math.PI * 2);
     ctx.stroke();
@@ -1135,42 +1333,36 @@
   function renderDiveTrail() {
     if (!travelState) return;
     const [gx, gy] = travelState.target;
-    const curX = sub.px;
-    const curY = sub.py;
-
     ctx.save();
     ctx.lineCap = 'round';
-    // Gold horizontal leg trace
     if (gx !== 0) {
-      const endX = travelState.turned ? X(gx) : curX;
-      ctx.strokeStyle = 'rgba(255, 222, 102, 0.72)';
-      ctx.lineWidth = 5;
+      const endX = travelState.turned ? X(gx) : sub.px;
+      ctx.strokeStyle = 'rgba(246, 204, 104, 0.78)';
+      ctx.lineWidth = 4.2;
       ctx.beginPath();
       ctx.moveTo(CENTER_X, CENTER_Y);
       ctx.lineTo(endX, CENTER_Y);
       ctx.stroke();
     }
-    // Aqua vertical leg trace
     if (travelState.turned && gy !== 0) {
-      ctx.strokeStyle = 'rgba(97, 250, 225, 0.78)';
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(94, 234, 212, 0.82)';
+      ctx.lineWidth = 4.2;
       ctx.beginPath();
       ctx.moveTo(X(gx), CENTER_Y);
-      ctx.lineTo(X(gx), curY);
+      ctx.lineTo(X(gx), sub.py);
       ctx.stroke();
     }
 
-    // Corner checkpoint badge (x, 0) during travel to reinforce X-then-Y order!
     if (gx !== 0 && gy !== 0 && travelState.turned) {
       const cx = X(gx);
       const cy = CENTER_Y + (gy > 0 ? 18 : -18);
-      ctx.fillStyle = 'rgba(6, 28, 52, 0.88)';
-      ctx.strokeStyle = '#ffda67';
-      ctx.lineWidth = 1.5;
-      roundRect(ctx, cx - 26, cy - 11, 52, 22, 9);
+      ctx.fillStyle = 'rgba(5, 22, 38, 0.9)';
+      ctx.strokeStyle = '#f6cc68';
+      ctx.lineWidth = 1.4;
+      roundRect(ctx, cx - 26, cy - 11, 52, 22, 7);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fff5b5';
+      ctx.fillStyle = '#fae8a5';
       ctx.font = '700 12px DM, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1179,28 +1371,35 @@
     ctx.restore();
   }
 
+  // Realistic natural bivalve oysters / giant Tridacna clams with lustrous pearls
   function renderShells(t, biome) {
     for (const sh of shells) {
       if (sh.collected && sh.openAmount >= 1) continue;
       const px = X(sh.x);
       const py = Y(sh.y);
-      const bob = reducedMotion ? 0 : Math.sin(t * 2.4 + sh.phase) * 2.4;
+      const bob = reducedMotion ? 0 : Math.sin(t * 2.1 + sh.phase) * 1.8;
       const isHovered = (hoverCoord && hoverCoord[0] === sh.x && hoverCoord[1] === sh.y) ||
         (aimVisible && aim[0] === sh.x && aim[1] === sh.y) ||
         (touchDrag.active && touchDrag.coord && touchDrag.coord[0] === sh.x && touchDrag.coord[1] === sh.y);
 
-      const scale = (isHovered ? 0.92 : 0.8) * (1 - sh.openAmount * 0.25);
+      const scale = (isHovered ? 0.94 : 0.82) * (1 - sh.openAmount * 0.18);
 
       ctx.save();
       ctx.translate(px, py + bob);
 
-      // Soft bioluminescent shell halo (brighter in deep biomes & on hover)
-      const haloR = isHovered ? 34 : 26;
-      const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, haloR);
+      // Soft ambient water shadow beneath shell
+      ctx.fillStyle = 'rgba(2, 12, 24, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 22, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle bioluminescent / spotlight nacre aura
+      const haloR = isHovered ? 35 : 27;
+      const halo = ctx.createRadialGradient(0, 0, 3, 0, 0, haloR);
       halo.addColorStop(0, sh.rarity === 'gold'
-        ? 'rgba(255, 224, 102, 0.42)'
+        ? 'rgba(246, 208, 112, 0.38)'
         : sh.rarity === 'rainbow'
-          ? 'rgba(182, 138, 255, 0.45)'
+          ? 'rgba(134, 215, 255, 0.42)'
           : biome.shellGlow);
       halo.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = halo;
@@ -1209,317 +1408,375 @@
       ctx.fill();
 
       ctx.scale(scale, scale);
-      ctx.globalAlpha = Math.max(0, 1 - sh.openAmount * 0.9);
+      ctx.globalAlpha = Math.max(0, 1 - sh.openAmount * 0.88);
 
-      // Top scalloped shell lid
-      const shellGrad = ctx.createLinearGradient(0, -24, 0, 16);
+      // Realistic calcareous fluted upper valve
+      const shellG = ctx.createLinearGradient(-16, -24, 16, 14);
       if (sh.rarity === 'gold') {
-        shellGrad.addColorStop(0, '#fff7bd');
-        shellGrad.addColorStop(0.45, '#ffcb47');
-        shellGrad.addColorStop(1, '#c76818');
+        shellG.addColorStop(0, '#f7e5b2');
+        shellG.addColorStop(0.45, '#c99a55');
+        shellG.addColorStop(1, '#5e4222');
       } else if (sh.rarity === 'rainbow') {
-        shellGrad.addColorStop(0, '#e3fffe');
-        shellGrad.addColorStop(0.5, '#b68aff');
-        shellGrad.addColorStop(1, '#4f38b8');
+        shellG.addColorStop(0, '#d8e8f2');
+        shellG.addColorStop(0.45, '#597c9c');
+        shellG.addColorStop(1, '#1e304a');
       } else {
-        shellGrad.addColorStop(0, '#ffdae1');
-        shellGrad.addColorStop(0.42, '#ff84bc');
-        shellGrad.addColorStop(1, '#c03cb6');
+        shellG.addColorStop(0, '#efe8dc');
+        shellG.addColorStop(0.48, '#b5aba0');
+        shellG.addColorStop(1, '#4f5561');
       }
 
+      // Upper fluted shell valve (tilts open on collection)
       ctx.save();
-      ctx.translate(0, -sh.openAmount * 8);
-      ctx.fillStyle = shellGrad;
-      ctx.strokeStyle = sh.rarity === 'gold' ? '#63310c' : '#551655';
-      ctx.lineWidth = 3;
+      ctx.translate(0, -sh.openAmount * 9);
+      ctx.fillStyle = shellG;
+      ctx.strokeStyle = '#1b2633';
+      ctx.lineWidth = 2.2;
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(-12, 14);
-      ctx.quadraticCurveTo(-32, -1, -22, -9);
-      ctx.quadraticCurveTo(-21, -16, -14, -15);
-      ctx.quadraticCurveTo(-9, -24, 0, -20);
-      ctx.quadraticCurveTo(9, -24, 14, -15);
-      ctx.quadraticCurveTo(21, -16, 22, -9);
-      ctx.quadraticCurveTo(32, -1, 12, 14);
+      ctx.moveTo(-11, 12);
+      ctx.quadraticCurveTo(-30, -2, -23, -10);
+      ctx.quadraticCurveTo(-20, -17, -13, -15);
+      ctx.quadraticCurveTo(-8, -23, 0, -19);
+      ctx.quadraticCurveTo(8, -23, 13, -15);
+      ctx.quadraticCurveTo(20, -17, 23, -10);
+      ctx.quadraticCurveTo(30, -2, 11, 12);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Shell ribs
-      ctx.strokeStyle = sh.rarity === 'gold' ? '#f59c2a' : sh.rarity === 'rainbow' ? '#d4b8ff' : '#f65aaa';
-      ctx.lineWidth = 2;
+      // Natural radial growth ridges with highlight/shadow pairs
+      ctx.strokeStyle = 'rgba(255, 250, 240, 0.35)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(-10, 10); ctx.lineTo(-20, -7);
-      ctx.moveTo(-5, 9); ctx.lineTo(-13, -13);
-      ctx.moveTo(0, 9); ctx.lineTo(0, -17);
-      ctx.moveTo(5, 9); ctx.lineTo(13, -13);
-      ctx.moveTo(10, 10); ctx.lineTo(20, -7);
+      ctx.moveTo(-9, 9); ctx.lineTo(-19, -8);
+      ctx.moveTo(-4, 8); ctx.lineTo(-12, -13);
+      ctx.moveTo(0, 8); ctx.lineTo(0, -17);
+      ctx.moveTo(4, 8); ctx.lineTo(12, -13);
+      ctx.moveTo(9, 9); ctx.lineTo(19, -8);
       ctx.stroke();
       ctx.restore();
 
-      // Lower shell cup
-      ctx.fillStyle = shellGrad;
-      ctx.strokeStyle = sh.rarity === 'gold' ? '#63310c' : '#591860';
-      ctx.lineWidth = 3;
+      // Lower cupped valve
+      ctx.fillStyle = shellG;
+      ctx.strokeStyle = '#1b2633';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(-22, 6);
-      ctx.quadraticCurveTo(0, -7, 22, 6);
-      ctx.quadraticCurveTo(21, 24, 0, 20);
-      ctx.quadraticCurveTo(-21, 24, -22, 6);
+      ctx.quadraticCurveTo(0, -6, 22, 6);
+      ctx.quadraticCurveTo(20, 23, 0, 19);
+      ctx.quadraticCurveTo(-20, 23, -22, 6);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Inner shadow
-      ctx.fillStyle = sh.rarity === 'gold' ? '#6e3711' : '#702480';
-      ctx.strokeStyle = '#ffbade';
-      ctx.lineWidth = 1.8;
+      // Iridescent nacre mantle interior
+      const nacreG = ctx.createLinearGradient(-20, 4, 20, 12);
+      if (sh.rarity === 'gold') {
+        nacreG.addColorStop(0, '#594225');
+        nacreG.addColorStop(0.5, '#8c693a');
+        nacreG.addColorStop(1, '#4a351c');
+      } else if (sh.rarity === 'rainbow') {
+        nacreG.addColorStop(0, '#21425c');
+        nacreG.addColorStop(0.5, '#467a8a');
+        nacreG.addColorStop(1, '#312c5e');
+      } else {
+        nacreG.addColorStop(0, '#29485e');
+        nacreG.addColorStop(0.5, '#597a8c');
+        nacreG.addColorStop(1, '#384663');
+      }
+      ctx.fillStyle = nacreG;
+      ctx.strokeStyle = 'rgba(218, 240, 248, 0.55)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.ellipse(0, 7, 20, 6.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 7, 19.5, 6.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Gleaming Pearl inside
-      const shimmer = 1 + (reducedMotion ? 0 : Math.sin(t * 4 + sh.phase) * 0.05);
-      drawPearl(ctx, 0, 3 - sh.openAmount * 14, 9.8 * shimmer, sh.rarity);
+      // Photorealistic lustrous pearl inside
+      const shimmer = 1 + (reducedMotion ? 0 : Math.sin(t * 3.2 + sh.phase) * 0.035);
+      drawRealisticPearl(ctx, 0, 3 - sh.openAmount * 14, 9.6 * shimmer, sh.rarity);
 
       ctx.restore();
     }
   }
 
-  function drawPearl(c, x, y, r, rarity = 'normal') {
+  function drawRealisticPearl(c, x, y, r, rarity = 'normal') {
     c.save();
     c.translate(x, y);
-    const pg = c.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.15);
+    const pg = c.createRadialGradient(-r * 0.34, -r * 0.36, r * 0.08, 0, 0, r * 1.15);
     if (rarity === 'gold') {
+      // South Sea Golden Pearl
       pg.addColorStop(0, '#ffffff');
-      pg.addColorStop(0.35, '#fff6a8');
-      pg.addColorStop(0.75, '#ffbf2e');
-      pg.addColorStop(1, '#d67315');
+      pg.addColorStop(0.28, '#fff2c2');
+      pg.addColorStop(0.68, '#d9a43d');
+      pg.addColorStop(0.92, '#8c5d19');
+      pg.addColorStop(1, '#e6cb8a');
     } else if (rarity === 'rainbow') {
+      // Black Tahitian Peacock Iridescent Pearl
       pg.addColorStop(0, '#ffffff');
-      pg.addColorStop(0.35, '#c6fffb');
-      pg.addColorStop(0.7, '#ff9ef5');
-      pg.addColorStop(1, '#7968ff');
+      pg.addColorStop(0.24, '#b8f5ee');
+      pg.addColorStop(0.56, '#4c7a8f');
+      pg.addColorStop(0.84, '#2a2a4d');
+      pg.addColorStop(1, '#8be6dc');
     } else {
+      // Natural Akoya White-Silver Pearl with subtle rose/aqua orient
       pg.addColorStop(0, '#ffffff');
-      pg.addColorStop(0.42, '#fff8f1');
-      pg.addColorStop(0.74, '#98fffe');
-      pg.addColorStop(1, '#a084ed');
+      pg.addColorStop(0.32, '#f7f4ee');
+      pg.addColorStop(0.68, '#c7d9e0');
+      pg.addColorStop(0.9, '#7a95a8');
+      pg.addColorStop(1, '#e0f2f5');
     }
     c.fillStyle = pg;
-    c.strokeStyle = rarity === 'gold' ? '#fff3a8' : '#cdfbff';
-    c.lineWidth = 1.2;
     c.beginPath();
     c.arc(0, 0, r, 0, Math.PI * 2);
     c.fill();
+
+    // Soft Fresnel rim bounce
+    c.strokeStyle = 'rgba(225, 252, 255, 0.55)';
+    c.lineWidth = 0.9;
     c.stroke();
 
-    c.fillStyle = '#ffffff';
+    // Crisp studio specular reflection
+    c.fillStyle = 'rgba(255, 255, 255, 0.92)';
     c.beginPath();
-    c.arc(-r * 0.32, -r * 0.36, r * 0.24, 0, Math.PI * 2);
+    c.ellipse(-r * 0.33, -r * 0.34, r * 0.28, r * 0.19, -0.55, 0, Math.PI * 2);
     c.fill();
     c.restore();
   }
 
-  function renderSubmarine(t) {
+  // Realistic Deep-Sea Research Submersible (DSV Triton / Alvin inspired)
+  function renderSubmersible(t) {
     const skin = getActiveSkin();
     const turbo = hasUpgrade('thrusters');
     const floodlight = hasUpgrade('floodlight');
     const deepSonar = hasUpgrade('sonar');
     const magnet = hasUpgrade('magnet');
 
-    const bob = reducedMotion || travelState ? 0 : Math.sin(t * 2.6) * 2.8;
-    const shakeX = sub.shake > 0 ? Math.sin(t * 58) * sub.shake * 5 : 0;
+    const bob = reducedMotion || travelState ? 0 : Math.sin(t * 2.2) * 2.2;
+    const shakeX = sub.shake > 0 ? Math.sin(t * 56) * sub.shake * 4.5 : 0;
     const celebrateBob = performance.now() < sub.celebratingUntil
-      ? Math.sin((sub.celebratingUntil - performance.now()) * 0.024) * 5
+      ? Math.sin((sub.celebratingUntil - performance.now()) * 0.02) * 4
       : 0;
 
     ctx.save();
     ctx.translate(sub.px + shakeX, sub.py + bob + celebrateBob);
 
-    // Streak aura glow when combo >= 3
+    // Subtle streak illumination halo
     if (combo >= 3) {
-      const auraR = 42 + Math.sin(t * 6) * 4;
-      const ag = ctx.createRadialGradient(0, 0, 12, 0, 0, auraR);
-      ag.addColorStop(0, 'rgba(255, 224, 102, 0.28)');
-      ag.addColorStop(1, 'rgba(255, 224, 102, 0)');
+      const ag = ctx.createRadialGradient(0, 0, 10, 0, 0, 44);
+      ag.addColorStop(0, 'rgba(246, 204, 104, 0.22)');
+      ag.addColorStop(1, 'rgba(246, 204, 104, 0)');
       ctx.fillStyle = ag;
       ctx.beginPath();
-      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    ctx.scale(sub.facing * 0.84, 0.84);
+    ctx.scale(sub.facing * 0.86, 0.86);
     ctx.rotate(sub.tilt);
 
-    // 1. Volumetric Headlight Cone (wider dual beam with Floodlight upgrade!)
-    const beamLen = floodlight ? 215 : 128;
-    const beamHalfH = floodlight ? 64 : 34;
-    const beamGrad = ctx.createLinearGradient(28, 0, 28 + beamLen, 0);
-    beamGrad.addColorStop(0, floodlight ? 'rgba(255, 248, 178, 0.34)' : 'rgba(255, 244, 175, 0.22)');
-    beamGrad.addColorStop(0.65, floodlight ? 'rgba(176, 255, 245, 0.14)' : 'rgba(255, 244, 175, 0.06)');
-    beamGrad.addColorStop(1, 'rgba(255, 244, 175, 0)');
-    ctx.fillStyle = beamGrad;
+    // 1. Realistic volumetric 6500K LED floodlight beam (wide dual-array when upgraded!)
+    const beamLen = floodlight ? 235 : 145;
+    const beamH = floodlight ? 68 : 36;
+    const beamG = ctx.createLinearGradient(26, -4, 26 + beamLen, -4);
+    beamG.addColorStop(0, floodlight ? 'rgba(235, 250, 255, 0.34)' : 'rgba(235, 248, 252, 0.24)');
+    beamG.addColorStop(0.55, floodlight ? 'rgba(155, 232, 242, 0.13)' : 'rgba(155, 225, 238, 0.07)');
+    beamG.addColorStop(1, 'rgba(155, 225, 238, 0)');
+    ctx.fillStyle = beamG;
     ctx.beginPath();
-    ctx.moveTo(28, -6);
-    ctx.lineTo(28 + beamLen, -beamHalfH);
-    ctx.lineTo(28 + beamLen, beamHalfH);
-    ctx.lineTo(28, 6);
+    ctx.moveTo(26, -10);
+    ctx.lineTo(26 + beamLen, -beamH);
+    ctx.lineTo(26 + beamLen, beamH * 0.88);
+    ctx.lineTo(26, 8);
     ctx.closePath();
     ctx.fill();
 
-    // 2. Magnet Scoop golden energy arc in front of bow
-    if (magnet) {
-      const mp = 0.45 + 0.35 * Math.sin(t * 5);
-      ctx.strokeStyle = `rgba(255, 224, 102, ${mp})`;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(32, 0, 14, -0.85, 0.85);
-      ctx.stroke();
-      ctx.strokeStyle = `rgba(110, 255, 240, ${mp * 0.7})`;
-      ctx.beginPath();
-      ctx.arc(36, 0, 19, -0.7, 0.7);
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = '#102947';
+    // 2. Lower titanium landing skids & articulated robotic specimen arm
+    ctx.strokeStyle = '#14202b';
     ctx.lineWidth = 2.6;
-    ctx.lineJoin = 'round';
-
-    // 3. Periscope (bobs subtly)
-    const periY = reducedMotion ? 0 : Math.sin(t * 2.1) * 1.4;
-    ctx.fillStyle = skin.trim;
-    ctx.beginPath();
-    ctx.moveTo(-12, -12);
-    ctx.lineTo(-12, -27 + periY);
-    ctx.quadraticCurveTo(-12, -32 + periY, -6, -32 + periY);
-    ctx.lineTo(6, -32 + periY);
-    ctx.lineTo(6, -25 + periY);
-    ctx.lineTo(-4, -25 + periY);
-    ctx.lineTo(-4, -12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Periscope red/coral lens cap
-    ctx.fillStyle = skin.fin;
-    ctx.fillRect(4, -34 + periY, 7, 11);
-    ctx.strokeRect(4, -34 + periY, 7, 11);
-
-    // Deep-Scan Sonar dorsal dish if unlocked
-    if (deepSonar) {
-      ctx.fillStyle = '#6cf7ef';
-      ctx.beginPath();
-      ctx.arc(-18, -22, 6, Math.PI * 0.25, Math.PI * 1.45);
-      ctx.lineTo(-18, -22);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 4. Bottom dive fin
-    ctx.fillStyle = skin.trim;
-    ctx.beginPath();
-    ctx.moveTo(-11, 15);
-    ctx.lineTo(-16, 24);
-    ctx.lineTo(15, 24);
-    ctx.lineTo(11, 15);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // 5. Turbo Thruster pods if unlocked
-    if (turbo) {
-      ctx.fillStyle = '#315475';
-      roundRect(ctx, -31, -24, 18, 8, 4);
-      ctx.fill();
-      ctx.stroke();
-      roundRect(ctx, -31, 16, 18, 8, 4);
-      ctx.fill();
-      ctx.stroke();
-      // Glowing jet flame when moving
-      const jetLen = travelState ? 18 + Math.sin(t * 42) * 5 : 6;
-      ctx.fillStyle = '#ffda67';
-      ctx.beginPath();
-      ctx.moveTo(-31, -22);
-      ctx.lineTo(-31 - jetLen, -20);
-      ctx.lineTo(-31, -18);
-      ctx.moveTo(-31, 18);
-      ctx.lineTo(-31 - jetLen, 20);
-      ctx.lineTo(-31, 22);
-      ctx.fill();
-    }
-
-    // 6. Propeller shaft + animated spinning blades
-    ctx.fillStyle = skin.trim;
-    ctx.fillRect(-35, -5, 14, 10);
-    ctx.strokeRect(-35, -5, 14, 10);
-
-    const bladeScale = Math.cos(sub.propAngle);
-    ctx.fillStyle = skin.fin;
-    ctx.beginPath();
-    ctx.ellipse(-36, -9 * Math.abs(bladeScale) - 3, 4.5, 9 * Math.max(0.32, Math.abs(bladeScale)), -0.15, 0, Math.PI * 2);
-    ctx.ellipse(-36, 9 * Math.abs(bladeScale) + 3, 4.5, 9 * Math.max(0.32, Math.abs(bladeScale)), 0.15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 7. Main Submarine Hull
-    const hullGrad = ctx.createLinearGradient(0, -19, 0, 20);
-    hullGrad.addColorStop(0, skin.hullTop);
-    hullGrad.addColorStop(0.42, skin.hullMid);
-    hullGrad.addColorStop(1, skin.hullBot);
-    ctx.fillStyle = hullGrad;
-    roundRect(ctx, -28, -19, 60, 39, 19);
-    ctx.fill();
-    ctx.stroke();
-
-    // Hull specular highlight
-    ctx.strokeStyle = skin.highlight;
-    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Skid struts & runner
     ctx.beginPath();
-    ctx.moveTo(-22, -6);
-    ctx.quadraticCurveTo(-20, -14, -11, -14);
-    ctx.lineTo(7, -14);
+    ctx.moveTo(-18, 13); ctx.lineTo(-22, 21);
+    ctx.moveTo(10, 14); ctx.lineTo(14, 21);
+    ctx.moveTo(-27, 21); ctx.lineTo(20, 21);
+    ctx.stroke();
+    ctx.strokeStyle = skin.trim;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-26, 20.5); ctx.lineTo(19, 20.5);
     ctx.stroke();
 
-    // Rivet vents
-    ctx.strokeStyle = '#102947';
+    // Articulated hydraulic specimen manipulator arm (extends when scooping a pearl!)
+    const ext = sub.armExtend;
+    const elbowX = 16 + ext * 10;
+    const elbowY = 17 - ext * 4;
+    const wristX = 25 + ext * 18;
+    const wristY = 14 - ext * 8;
+    ctx.strokeStyle = magnet ? '#f2cc6e' : '#8aa2b3';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(9, 13);
+    ctx.lineTo(elbowX, elbowY);
+    ctx.lineTo(wristX, wristY);
+    ctx.stroke();
+    // Dual pincer claw
+    const pinch = 0.35 + (1 - ext) * 0.25;
+    ctx.strokeStyle = '#dcebf2';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(wristX, wristY);
+    ctx.lineTo(wristX + 5, wristY - 4 * pinch);
+    ctx.moveTo(wristX, wristY);
+    ctx.lineTo(wristX + 5, wristY + 4 * pinch);
+    ctx.stroke();
+
+    // 3. Conning sail / optical mast + optional Multibeam Sonar dome
+    const sailG = ctx.createLinearGradient(-12, -26, 4, -10);
+    sailG.addColorStop(0, skin.hullTop);
+    sailG.addColorStop(1, skin.hullBot);
+    ctx.fillStyle = sailG;
+    ctx.strokeStyle = '#0f1c29';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-14, -12);
+    ctx.lineTo(-10, -25);
+    ctx.lineTo(4, -25);
+    ctx.lineTo(8, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Mast beacon LED (soft rhythmic amber navigation strobe)
+    const strobe = 0.45 + 0.55 * Math.sin(t * 4.5);
+    ctx.fillStyle = `rgba(255, 132, 66, ${strobe})`;
+    ctx.beginPath();
+    ctx.arc(-3, -27.5, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (deepSonar) {
+      // Dorsal multibeam sonar transducer pod
+      ctx.fillStyle = '#4adbd0';
+      ctx.strokeStyle = '#0f1c29';
+      ctx.lineWidth = 1.4;
+      roundRect(ctx, -22, -22, 9, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 4. Shrouded rear azimuth thruster + spinning bronze/steel blades
+    ctx.fillStyle = skin.chassis;
+    ctx.strokeStyle = '#0c1722';
+    ctx.lineWidth = 1.8;
+    roundRect(ctx, -38, -9, 12, 18, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spinning blades inside thruster shroud
+    const bladeH = Math.max(2.5, Math.abs(Math.cos(sub.propAngle)) * 7.5);
+    ctx.fillStyle = skin.accent;
+    ctx.fillRect(-35, -bladeH, 3, bladeH * 2);
+
+    // Optional Turbo Vectored Thruster Shrouds (top & bottom nacelles)
+    if (turbo) {
+      ctx.fillStyle = '#253847';
+      roundRect(ctx, -31, -21, 15, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+      roundRect(ctx, -31, 13, 15, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+      // Subtle cyan cavitation wash when moving
+      if (travelState) {
+        ctx.fillStyle = 'rgba(145, 245, 255, 0.55)';
+        ctx.fillRect(-40, -19, 8, 3);
+        ctx.fillRect(-40, 15, 8, 3);
+      }
+    }
+
+    // 5. Realistic cylindrical composite pressure hull (3D lighting gradient)
+    const hullG = ctx.createLinearGradient(0, -16, 0, 17);
+    hullG.addColorStop(0, skin.hullTop);
+    hullG.addColorStop(0.38, skin.hullMid);
+    hullG.addColorStop(0.76, skin.hullBot);
+    hullG.addColorStop(1, '#121d28');
+    ctx.fillStyle = hullG;
+    ctx.strokeStyle = '#0d1924';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-28, -9);
+    ctx.quadraticCurveTo(-18, -16, 12, -16);
+    ctx.quadraticCurveTo(26, -15, 29, -3);
+    ctx.lineTo(29, 4);
+    ctx.quadraticCurveTo(26, 15, 10, 16);
+    ctx.lineTo(-22, 14);
+    ctx.quadraticCurveTo(-30, 10, -28, -9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Metallic hull specular reflection & structural panel seam
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-20, -11);
+    ctx.quadraticCurveTo(-2, -13.5, 13, -12);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(10, 22, 34, 0.42)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-6, -15); ctx.lineTo(-6, 14);
+    ctx.moveTo(-18, -13); ctx.lineTo(-18, 12);
+    ctx.stroke();
+
+    // Accent racing / research stripe
+    ctx.fillStyle = skin.accent;
+    ctx.fillRect(-23, 0, 18, 3.2);
+
+    // 6. Hemispherical Acrylic Pressure Dome (Bow Viewport with Interior Warm Instrument Glow!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(16, 0, 12.5, -Math.PI * 0.56, Math.PI * 0.56, false);
+    ctx.quadraticCurveTo(10, 0, 16 - Math.cos(Math.PI * 0.56) * 12.5, -Math.sin(Math.PI * 0.56) * 12.5);
+    ctx.closePath();
+
+    const domeG = ctx.createRadialGradient(19, -4, 1.5, 16, 1, 13);
+    domeG.addColorStop(0, '#dffaff');
+    domeG.addColorStop(0.32, '#4ba8c4');
+    domeG.addColorStop(0.75, '#123854');
+    domeG.addColorStop(1, '#091b2e');
+    ctx.fillStyle = domeG;
+    ctx.fill();
+
+    // Subtle warm cockpit console light inside dome
+    ctx.fillStyle = 'rgba(255, 210, 125, 0.36)';
+    ctx.beginPath();
+    ctx.arc(15, 3, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Curved acrylic glass highlight
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(16.5, 0, 9.2, -0.95, -0.15);
+    ctx.stroke();
+
+    // Titanium viewport collar ring
+    ctx.strokeStyle = '#1b2c3b';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(-18, 1); ctx.lineTo(-11, 1);
-    ctx.moveTo(-18, 6); ctx.lineTo(-11, 6);
+    ctx.arc(16, 0, 12.5, -Math.PI * 0.56, Math.PI * 0.56, false);
     ctx.stroke();
+    ctx.restore();
 
-    // 8. Cabin Porthole Window
-    ctx.fillStyle = '#497292';
-    ctx.beginPath();
-    ctx.arc(10, 0, 14.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    const winGrad = ctx.createLinearGradient(0, -11, 16, 11);
-    winGrad.addColorStop(0, '#c8ffff');
-    winGrad.addColorStop(0.48, '#28d2f0');
-    winGrad.addColorStop(0.52, '#0ea2db');
-    winGrad.addColorStop(1, '#114876');
-    ctx.fillStyle = winGrad;
-    ctx.beginPath();
-    ctx.arc(10, 0, 10.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(4.5, -4.5);
-    ctx.quadraticCurveTo(7, -8, 11.5, -7);
-    ctx.stroke();
-
-    // 9. Nose Headlamp Lamp Housing
-    ctx.fillStyle = floodlight ? '#fffbc4' : '#ffffbe';
-    ctx.strokeStyle = '#102947';
-    ctx.lineWidth = 2.2;
-    roundRect(ctx, 28, floodlight ? -8 : -6, 7, floodlight ? 16 : 12, 3);
+    // 7. Overhead LED Light Bar housing
+    ctx.fillStyle = '#effcff';
+    ctx.strokeStyle = '#10202e';
+    ctx.lineWidth = 1.4;
+    roundRect(ctx, 21, floodlight ? -14 : -11, 6, floodlight ? 8 : 5, 2);
     ctx.fill();
     ctx.stroke();
 
@@ -1530,66 +1787,60 @@
     if (biome.ambientDarkness <= 0.01) return;
     const floodlight = hasUpgrade('floodlight');
     ctx.save();
-
-    // Soft atmospheric vignette keeping the coordinate plane legible while creating deep-sea drama
     const darkAlpha = biome.ambientDarkness;
-    const subSpotR = floodlight ? 235 : 165;
-    const lx = sub.px + sub.facing * (floodlight ? 95 : 58);
+    const spotR = floodlight ? 255 : 175;
+    const lx = sub.px + sub.facing * (floodlight ? 105 : 64);
     const ly = sub.py;
 
-    const vg = ctx.createRadialGradient(lx, ly, subSpotR * 0.25, lx, ly, Math.max(LOGICAL_W, LOGICAL_H) * 0.72);
-    vg.addColorStop(0, 'rgba(0, 6, 18, 0)');
-    vg.addColorStop(0.42, `rgba(1, 8, 22, ${darkAlpha * 0.45})`);
-    vg.addColorStop(1, `rgba(1, 6, 18, ${darkAlpha})`);
+    const vg = ctx.createRadialGradient(lx, ly, spotR * 0.22, lx, ly, Math.max(LOGICAL_W, LOGICAL_H) * 0.75);
+    vg.addColorStop(0, 'rgba(0, 5, 14, 0)');
+    vg.addColorStop(0.45, `rgba(1, 8, 18, ${darkAlpha * 0.48})`);
+    vg.addColorStop(1, `rgba(1, 5, 14, ${darkAlpha})`);
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
     ctx.restore();
   }
 
   function renderReticleAndTouchLoupe(t) {
-    // Keyboard / D-pad aim reticle
     if (aimVisible && !locked && !touchDrag.active) {
       const ax = X(aim[0]);
       const ay = Y(aim[1]);
-      drawCrosshairGuides(aim[0], aim[1], 0.35);
+      drawCrosshairGuides(aim[0], aim[1], 0.36);
       ctx.save();
       ctx.translate(ax, ay);
-      const pulse = reducedMotion ? 0 : Math.sin(t * 6) * 2;
-      ctx.fillStyle = 'rgba(255, 239, 132, 0.12)';
-      ctx.strokeStyle = '#ffdf5d';
-      ctx.lineWidth = 3;
+      const pulse = reducedMotion ? 0 : Math.sin(t * 5.2) * 1.8;
+      ctx.fillStyle = 'rgba(246, 204, 104, 0.1)';
+      ctx.strokeStyle = '#f6cc68';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, 0, 24 + pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, 23 + pulse, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(0, -33); ctx.lineTo(0, -17);
-      ctx.moveTo(0, 33); ctx.lineTo(0, 17);
-      ctx.moveTo(-33, 0); ctx.lineTo(-17, 0);
-      ctx.moveTo(33, 0); ctx.lineTo(17, 0);
+      ctx.moveTo(0, -32); ctx.lineTo(0, -16);
+      ctx.moveTo(0, 32); ctx.lineTo(0, 16);
+      ctx.moveTo(-32, 0); ctx.lineTo(-16, 0);
+      ctx.moveTo(32, 0); ctx.lineTo(16, 0);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Mouse hover subtle coordinate hint ring (non-intrusive)
     if (hoverCoord && !locked && !touchDrag.active) {
       const [hx, hy] = hoverCoord;
-      const px = X(hx);
-      const py = Y(hy);
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 232, 128, 0.52)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(246, 204, 104, 0.55)';
+      ctx.lineWidth = 1.8;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
-      ctx.arc(px, py, 24, 0, Math.PI * 2);
+      ctx.arc(X(hx), Y(hy), 24, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // iPhone Touch-and-Drag Precision Loupe (offset ABOVE finger so thumb never obscures target!)
+    // iPhone Touch-and-Drag Precision Loupe (elevated above finger)
     if (touchDrag.active && touchDrag.coord && !locked) {
       const [tx, ty] = touchDrag.coord;
       const px = X(tx);
@@ -1597,36 +1848,32 @@
       drawCrosshairGuides(tx, ty, 0.65);
 
       ctx.save();
-      // Target lock ring on exact lattice point
-      ctx.strokeStyle = '#ffdf5d';
-      ctx.fillStyle = 'rgba(255, 236, 130, 0.16)';
-      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = '#f6cc68';
+      ctx.fillStyle = 'rgba(246, 204, 104, 0.14)';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(px, py, 26, 0, Math.PI * 2);
+      ctx.arc(px, py, 25, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Elevated coordinate badge above the finger/target
       const pillX = clamp(px, 72, LOGICAL_W - 72);
       const pillY = py < 95 ? py + 58 : py - 58;
 
-      // Connector stem
-      ctx.strokeStyle = 'rgba(255, 224, 102, 0.72)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(246, 204, 104, 0.72)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(px, py + (py < 95 ? 26 : -26));
+      ctx.moveTo(px, py + (py < 95 ? 25 : -25));
       ctx.lineTo(pillX, pillY + (py < 95 ? -18 : 18));
       ctx.stroke();
 
-      // Magnifier pill
-      ctx.fillStyle = 'rgba(6, 26, 49, 0.94)';
-      ctx.strokeStyle = '#ffda67';
-      ctx.lineWidth = 2.4;
-      roundRect(ctx, pillX - 54, pillY - 19, 108, 38, 19);
+      ctx.fillStyle = 'rgba(5, 20, 34, 0.94)';
+      ctx.strokeStyle = '#f6cc68';
+      ctx.lineWidth = 2.2;
+      roundRect(ctx, pillX - 54, pillY - 19, 108, 38, 12);
       ctx.fill();
       ctx.stroke();
 
-      ctx.font = '700 20px DM, system-ui, sans-serif';
+      ctx.font = '700 19px DM, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
@@ -1640,15 +1887,13 @@
     const py = Y(gy);
     ctx.save();
     ctx.setLineDash([6, 6]);
-    ctx.lineWidth = 2;
-    // Vertical line down to X-axis (gold)
-    ctx.strokeStyle = `rgba(255, 218, 103, ${alpha})`;
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = `rgba(246, 204, 104, ${alpha})`;
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(px, CENTER_Y);
     ctx.stroke();
-    // Horizontal line across to Y-axis (aqua)
-    ctx.strokeStyle = `rgba(97, 250, 225, ${alpha})`;
+    ctx.strokeStyle = `rgba(94, 234, 212, ${alpha})`;
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(CENTER_X, py);
@@ -1657,87 +1902,85 @@
   }
 
   // =========================================================================
-  // PARTICLE & TREASURE COLLECTION EFFECTS
+  // REALISTIC CAVITATION, SILT & PEARL RECOVERY EFFECTS
   // =========================================================================
 
   function spawnWakeBubble(x, y, turbo = false) {
     if (particles.length > 90) return;
     particles.push({
       kind: 'bubble',
-      x: x + randRange(-5, 5),
-      y: y + randRange(-5, 5),
-      vx: -sub.facing * randRange(22, 55),
-      vy: randRange(-26, -6),
-      r: randRange(2.2, turbo ? 5.6 : 4.2),
+      x: x + randRange(-4, 4),
+      y: y + randRange(-4, 4),
+      vx: -sub.facing * randRange(24, 62),
+      vy: randRange(-22, -4),
+      r: randRange(1.6, turbo ? 4.4 : 3.2),
       life: 0,
-      maxLife: randRange(0.45, 0.85),
-      color: turbo ? '#ffe68c' : '#b8ffff'
+      maxLife: randRange(0.45, 0.9),
+      color: turbo ? 'rgba(210, 248, 255, 0.85)' : 'rgba(195, 242, 250, 0.72)'
     });
   }
 
   function spawnTreasureBurst(px, py, rarity, reward, bonusLabel) {
     const eco = perfTier === 'eco' || profile.quality === 'eco';
     const magnet = hasUpgrade('magnet');
-    const sparkCount = eco ? 10 : magnet ? 28 : 20;
+    const count = eco ? 12 : magnet ? 30 : 22;
 
-    // Concentric shockwave rings
-    rings.push({ x: px, y: py, r: 12, maxR: magnet ? 94 : 72, life: 0, maxLife: 0.65, color: rarity === 'gold' ? '#ffe066' : '#7efcf2' });
-    rings.push({ x: px, y: py, r: 6, maxR: magnet ? 66 : 48, life: -0.08, maxLife: 0.55, color: '#ffffff' });
+    // Subtle acoustic pressure wave rings
+    rings.push({ x: px, y: py, r: 12, maxR: magnet ? 92 : 70, life: 0, maxLife: 0.68, color: rarity === 'gold' ? 'rgba(246, 214, 128, 0.85)' : 'rgba(120, 240, 232, 0.8)' });
+    rings.push({ x: px, y: py, r: 6, maxR: magnet ? 60 : 44, life: -0.09, maxLife: 0.56, color: 'rgba(235, 252, 255, 0.75)' });
 
-    // Star sparkles & pearl dust
-    const colors = rarity === 'gold'
-      ? ['#ffffff', '#fff29c', '#ffbf36', '#ff8c38']
-      : rarity === 'rainbow'
-        ? ['#ffffff', '#82fff5', '#ff94eb', '#ffe573', '#9d8cff']
-        : ['#ffffff', '#88fff5', '#ffdf6b', '#ff94cb'];
-
-    for (let i = 0; i < sparkCount; i++) {
-      const ang = (Math.PI * 2 * i) / sparkCount + randRange(-0.18, 0.18);
-      const spd = randRange(45, magnet ? 175 : 135);
+    // Rising cavitation micro-bubbles + shimmering nacre silt glints
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + randRange(-0.2, 0.2);
+      const spd = randRange(32, magnet ? 145 : 110);
+      const isBubble = i % 2 === 0;
       particles.push({
-        kind: i % 3 === 0 ? 'star' : 'spark',
-        x: px,
-        y: py,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 24,
-        r: randRange(3, 6.5),
+        kind: isBubble ? 'bubble' : 'glint',
+        x: px + randRange(-6, 6),
+        y: py + randRange(-4, 4),
+        vx: Math.cos(ang) * spd * (isBubble ? 0.6 : 1),
+        vy: Math.sin(ang) * spd - (isBubble ? 38 : 16),
+        r: isBubble ? randRange(1.8, 4.6) : randRange(2.2, 4.5),
         life: 0,
-        maxLife: randRange(0.55, 0.95),
-        color: colors[i % colors.length],
-        rot: randRange(0, Math.PI)
+        maxLife: randRange(0.55, 1.05),
+        color: rarity === 'gold'
+          ? 'rgba(255, 236, 168, 0.92)'
+          : rarity === 'rainbow'
+            ? 'rgba(155, 245, 240, 0.92)'
+            : 'rgba(225, 250, 255, 0.9)'
       });
     }
 
-    // Rising celebratory pearl & score callout
+    // Rising photorealistic pearl
     popups.push({
       kind: 'pearl',
       x: px,
-      y: py - 10,
-      vy: -56,
+      y: py - 8,
+      vy: -50,
       life: 0,
-      maxLife: 0.85,
+      maxLife: 0.9,
       rarity
     });
 
+    // Crisp nautical telemetry score readout
     popups.push({
       kind: 'text',
       x: px,
       y: py - 34,
-      vy: -38,
+      vy: -34,
       life: 0,
       maxLife: 1.05,
-      text: `+${reward}`,
+      text: `+${reward} PTS`,
       sub: bonusLabel,
-      color: rarity === 'gold' ? '#ffe57a' : '#94fff6'
+      color: rarity === 'gold' ? '#fae39c' : '#8ff7e8'
     });
   }
 
   function spawnMissRipple(px, py) {
-    rings.push({ x: px, y: py, r: 10, maxR: 46, life: 0, maxLife: 0.45, color: '#ff8a7a' });
+    rings.push({ x: px, y: py, r: 10, maxR: 44, life: 0, maxLife: 0.45, color: 'rgba(242, 138, 122, 0.8)' });
   }
 
   function updateAndRenderEffects(dt) {
-    // Rings
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i];
       r.life += dt;
@@ -1751,14 +1994,13 @@
       ctx.save();
       ctx.strokeStyle = r.color;
       ctx.globalAlpha = 1 - p;
-      ctx.lineWidth = 3.2 * (1 - p * 0.65);
+      ctx.lineWidth = 2.6 * (1 - p * 0.6);
       ctx.beginPath();
       ctx.arc(r.x, r.y, r.r + (r.maxR - r.r) * eased, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life += dt;
@@ -1770,35 +2012,32 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (p.kind === 'bubble') {
-        p.vy -= 18 * dt;
+        p.vx *= Math.pow(0.35, dt);
+        p.vy -= 22 * dt;
       } else {
-        p.vx *= Math.pow(0.22, dt);
-        p.vy = p.vy * Math.pow(0.25, dt) + 32 * dt;
+        p.vx *= Math.pow(0.18, dt);
+        p.vy = p.vy * Math.pow(0.24, dt) + 20 * dt;
       }
 
       ctx.save();
       ctx.globalAlpha = 1 - prog;
       if (p.kind === 'bubble') {
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 1.3;
+        ctx.fillStyle = 'rgba(215, 250, 255, 0.14)';
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
-      } else if (p.kind === 'star') {
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot + prog * 3);
-        ctx.fillStyle = p.color;
-        drawFourPointStar(ctx, p.r * (1 - prog * 0.4));
       } else {
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 0.55 * (1 - prog * 0.5), 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r * (1 - prog * 0.55), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
     }
 
-    // Popups (rising collected pearl + floating score text)
     for (let i = popups.length - 1; i >= 0; i--) {
       const pop = popups[i];
       pop.life += dt;
@@ -1813,35 +2052,25 @@
       ctx.save();
       ctx.globalAlpha = prog < 0.72 ? 1 : 1 - (prog - 0.72) / 0.28;
       if (pop.kind === 'pearl') {
-        drawPearl(ctx, pop.x, pop.y, 13.5, pop.rarity);
+        drawRealisticPearl(ctx, pop.x, pop.y, 13, pop.rarity);
       } else {
-        ctx.font = '700 22px DM, system-ui, sans-serif';
+        ctx.font = '700 20px DM, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = 4.5;
-        ctx.strokeStyle = '#051f38';
+        ctx.lineWidth = 4.2;
+        ctx.strokeStyle = 'rgba(4, 18, 32, 0.92)';
         ctx.strokeText(pop.text, pop.x, pop.y);
         ctx.fillStyle = pop.color;
         ctx.fillText(pop.text, pop.x, pop.y);
         if (pop.sub) {
-          ctx.font = '700 12px DM, system-ui, sans-serif';
-          ctx.strokeText(pop.sub, pop.x, pop.y + 18);
-          ctx.fillStyle = '#fff3a8';
-          ctx.fillText(pop.sub, pop.x, pop.y + 18);
+          ctx.font = '700 11.5px DM, system-ui, sans-serif';
+          ctx.strokeText(pop.sub, pop.x, pop.y + 17);
+          ctx.fillStyle = '#fae8a5';
+          ctx.fillText(pop.sub, pop.x, pop.y + 17);
         }
       }
       ctx.restore();
     }
-  }
-
-  function drawFourPointStar(c, r) {
-    c.beginPath();
-    c.moveTo(0, -r);
-    c.quadraticCurveTo(0, 0, r, 0);
-    c.quadraticCurveTo(0, 0, 0, r);
-    c.quadraticCurveTo(0, 0, -r, 0);
-    c.quadraticCurveTo(0, 0, 0, -r);
-    c.fill();
   }
 
   function roundRect(c, x, y, w, h, r) {
@@ -1855,7 +2084,7 @@
   }
 
   // =========================================================================
-  // SUBMARINE TRAVEL & GAMEPLAY LOGIC
+  // SUBMERSIBLE TRAVEL & EDUCATIONAL COORDINATE GAMEPLAY
   // =========================================================================
 
   function updateTravel(now, dt) {
@@ -1865,17 +2094,16 @@
     const elapsed = now - st.start;
     const [gx, gy] = st.target;
     const turbo = hasUpgrade('thrusters');
-
     const prevPx = sub.px;
     const prevPy = sub.py;
 
     if (elapsed <= st.xLegDur) {
       const p = st.xLegDur > 0 ? clamp(elapsed / st.xLegDur, 0, 1) : 1;
-      const eased = easeInOutCubic(p);
-      sub.x = gx * eased;
+      sub.x = gx * easeInOutCubic(p);
       sub.y = 0;
       sub.facing = gx < 0 ? -1 : gx > 0 ? 1 : sub.facing;
-      sub.tilt = Math.sin(p * Math.PI) * 0.06;
+      sub.tilt = Math.sin(p * Math.PI) * 0.05;
+      sub.armExtend = 0;
     } else if (elapsed <= st.xLegDur + st.yLegDur) {
       if (!st.turned) {
         st.turned = true;
@@ -1885,31 +2113,29 @@
         }
       }
       const p = st.yLegDur > 0 ? clamp((elapsed - st.xLegDur) / st.yLegDur, 0, 1) : 1;
-      const eased = easeInOutCubic(p);
       sub.x = gx;
-      sub.y = gy * eased;
-      // Pitch nose up when ascending (+y), down when diving (-y)
-      sub.tilt = Math.sin(p * Math.PI) * (gy > 0 ? -0.22 : 0.22);
+      sub.y = gy * easeInOutCubic(p);
+      sub.tilt = Math.sin(p * Math.PI) * (gy > 0 ? -0.18 : 0.18);
+      // Extend manipulator arm as the DSV nears the target bivalve
+      sub.armExtend = p > 0.65 ? (p - 0.65) / 0.35 : 0;
     } else {
       sub.x = gx;
       sub.y = gy;
       sub.tilt *= Math.pow(0.05, dt);
+      sub.armExtend = Math.min(1, sub.armExtend + dt * 5);
 
       if (!st.collected) {
         st.collected = true;
         const targetShell = shells.find((s) => s.x === gx && s.y === gy);
-        if (targetShell) {
-          targetShell.collected = true;
-        }
+        if (targetShell) targetShell.collected = true;
         sub.celebratingUntil = now + 450;
         spawnTreasureBurst(X(gx), Y(gy), st.rarity, st.reward, st.bonusLabel);
         AudioFX.playCollect(combo, st.rarity !== 'normal');
       }
 
-      // Animate opening clam lid
       const targetShell = shells.find((s) => s.x === gx && s.y === gy);
       if (targetShell && targetShell.openAmount < 1) {
-        targetShell.openAmount = Math.min(1, targetShell.openAmount + dt * 4.5);
+        targetShell.openAmount = Math.min(1, targetShell.openAmount + dt * 4.2);
       }
     }
 
@@ -1918,14 +2144,15 @@
     const moveDist = Math.hypot(sub.px - prevPx, sub.py - prevPy);
     sub.speed = dt > 0 ? moveDist / dt : 0;
 
-    if (sub.speed > 35 && Math.random() < (turbo ? 0.55 : 0.32)) {
-      spawnWakeBubble(sub.px - sub.facing * 24, sub.py + 2, turbo);
+    if (sub.speed > 32 && Math.random() < (turbo ? 0.52 : 0.3)) {
+      spawnWakeBubble(sub.px - sub.facing * 26, sub.py + 2, turbo);
     }
 
     if (elapsed >= st.xLegDur + st.yLegDur + st.holdDur) {
       travelState = null;
       sub.speed = 0;
       sub.tilt = 0;
+      sub.armExtend = 0;
       onPearlSequenceComplete();
     }
   }
@@ -1939,7 +2166,6 @@
       finishRun();
       return;
     }
-
     if (!timed && found > 0 && found % EXPEDITION_PER_BIOME === 0) {
       const nextIdx = Math.min(BIOMES.length - 1, Math.floor(found / EXPEDITION_PER_BIOME));
       const nextBiome = BIOMES[nextIdx];
@@ -1949,7 +2175,6 @@
       openZoneClearedDialog(nextBiome, unlocked, skinReward);
       return;
     }
-
     nextTarget();
   }
 
@@ -1962,7 +2187,7 @@
     document.documentElement.style.setProperty('--accent', biome.accent);
 
     $('zone').textContent = biome.name;
-    $('depth').textContent = biome.depth;
+    $('depth').textContent = `${biome.depth} • ${biome.pressure}`;
     $('hazardChip').textContent = biome.badge;
     $('hazardChip').classList.toggle('warn', biomeIdx >= 2);
     if (!timed) {
@@ -2003,12 +2228,12 @@
     sub.py = Y(0);
     sub.facing = 1;
     sub.tilt = 0;
+    sub.armExtend = 0;
     sub.speed = 0;
 
     $('ping').disabled = false;
     updateAimReadout();
 
-    // Build candidate pool respecting biome difficulty
     const pool = [];
     for (let x = GRID_MIN_X; x <= GRID_MAX_X; x++) {
       for (let y = GRID_MIN_Y; y <= GRID_MAX_Y; y++) {
@@ -2022,7 +2247,6 @@
       }
     }
 
-    // Balance quadrants cleanly every 4 targets
     if (found % 4 === 0) {
       quadOrder = [0, 1, 2, 3];
       for (let i = 3; i > 0; i--) {
@@ -2053,14 +2277,11 @@
       }
     } while (lastGoal && eq(chosen, lastGoal) && guard < 30);
 
-    if (!timed && found === 0) {
-      chosen = [3, 2];
-    }
+    if (!timed && found === 0) chosen = [3, 2];
 
     goal = chosen;
     lastGoal = chosen;
 
-    // Determine pearl rarity (special celebration on zone finales or 3x+ streak!)
     if (!timed && (found + 1) % EXPEDITION_PER_BIOME === 0) {
       goalRarity = 'gold';
     } else if (combo >= 4) {
@@ -2071,7 +2292,6 @@
       goalRarity = 'normal';
     }
 
-    // Construct pedagogically rich distractors
     const [gx, gy] = goal;
     const coordsList = [goal];
     const pushUnique = (pt) => {
@@ -2083,7 +2303,6 @@
     };
 
     if (gx === 0 || gy === 0) {
-      // Axis-coordinate distractors: mirror on same axis + swapped onto the OTHER axis!
       pushUnique([-gx, -gy]);
       pushUnique([gy, gx]);
       pushUnique([-gy, -gx]);
@@ -2095,18 +2314,13 @@
         pushUnique([gx, -1]);
       }
     } else {
-      // Quadrant mirrors
       pushUnique([-gx, gy]);
       pushUnique([gx, -gy]);
       pushUnique([-gx, -gy]);
-
-      // Swapped-axis misconception trap (y, x)
       if (diff.allowSwapTrap && Math.abs(gx) <= GRID_MAX_Y && Math.abs(gy) <= GRID_MAX_X) {
         pushUnique([gy, gx]);
         pushUnique([-gy, gx]);
       }
-
-      // Tight off-by-one neighbors on harder zones
       if (diff.tightNeighbors > 0) {
         const neighbors = [
           [gx + 1, gy],
@@ -2123,12 +2337,12 @@
     let fillGuard = 0;
     while (coordsList.length < diff.shellCount && fillGuard < 100) {
       fillGuard++;
-      const pt = pool[rand(pool.length)];
-      pushUnique(pt);
+      pushUnique(pool[rand(pool.length)]);
     }
 
     coordsList.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
+    // All bivalves share round rarity so students always rely on coordinate plotting
     shells = coordsList.map(([sx, sy], idx) => ({
       x: sx,
       y: sy,
@@ -2141,18 +2355,18 @@
     $('pair').innerHTML = `(<span class="x">${gx}</span>, <span class="y">${gy}</span>)`;
 
     if (found === 0 && !timed) {
-      $('message').textContent = 'Start at the sub (0, 0). Move across along X, then up or down along Y, and tap the shell.';
+      $('message').textContent = 'Start at the submersible (0, 0). Move across along X, then up or down along Y, and tap the bivalve.';
     } else if (gx === 0 || gy === 0) {
-      $('message').textContent = `Axis challenge! One coordinate is 0 — plot ${coordStr(goal)} carefully.`;
+      $('message').textContent = `Axis waypoint! One coordinate is 0 — navigate to ${coordStr(goal)} carefully.`;
     } else if (goalRarity === 'gold') {
-      $('message').textContent = `Golden pearl spotted in ${biome.shortName}! Plot ${coordStr(goal)} for a bonus.`;
+      $('message').textContent = `South Sea Gold colony in ${biome.shortName}! Plot ${coordStr(goal)} for a bonus.`;
     } else if (goalRarity === 'rainbow') {
-      $('message').textContent = `Streak glowing! Plot ${coordStr(goal)} to capture a Rainbow Pearl.`;
+      $('message').textContent = `Rare Tahitian Black Pearl reef! Plot ${coordStr(goal)} to log the specimen.`;
     } else {
-      $('message').textContent = `Find the next pearl in ${biome.shortName}. Move across along X, then up or down along Y.`;
+      $('message').textContent = `Locate the next specimen in ${biome.shortName}. Plot X across, then Y up/down.`;
     }
 
-    canvas.setAttribute('aria-label', `Target ${coordStr(goal)} in ${biome.name}. Arrow keys or touch drag to aim, Enter or release to dive.`);
+    canvas.setAttribute('aria-label', `Target waypoint ${coordStr(goal)} in ${biome.name}. Arrow keys or touch drag to aim, Enter or release to dive.`);
     updateHUD();
   }
 
@@ -2165,7 +2379,7 @@
 
     const xPart = gx === 0 ? 'stay at x = 0' : `go ${Math.abs(gx)} ${gx < 0 ? 'left' : 'right'}`;
     const yPart = gy === 0 ? 'stay at y = 0' : `go ${Math.abs(gy)} ${gy < 0 ? 'down' : 'up'}`;
-    $('message').textContent = `Sonar lock: from (0, 0), ${xPart}, then ${yPart}. Tap that shell.`;
+    $('message').textContent = `Sonar lock: from (0, 0), ${xPart}, then ${yPart}. Tap that bivalve.`;
     AudioFX.playSonar(hasUpgrade('sonar'));
   }
 
@@ -2196,13 +2410,10 @@
         $('message').textContent = `X = ${gx} is right! Now move ${moveText(gy - py, 'up', 'down')} to reach y = ${gy}.`;
       }
 
-      if (misses >= 2 && !hintUsed) {
-        triggerSonar();
-      }
+      if (misses >= 2 && !hintUsed) triggerSonar();
       return;
     }
 
-    // Correct coordinate!
     locked = true;
     aimVisible = false;
     touchDrag.active = false;
@@ -2224,34 +2435,29 @@
 
     let baseReward = clean ? 100 : (hintUsed && deepSonar ? 80 : 60);
     let streakBonus = clean ? Math.min(5, Math.max(0, combo - 1)) * 20 : 0;
-    if (magnet && streakBonus > 0) {
-      streakBonus = Math.round(streakBonus * 1.25);
-    }
+    if (magnet && streakBonus > 0) streakBonus = Math.round(streakBonus * 1.25);
     const rarityBonus = goalRarity === 'rainbow' ? 75 : goalRarity === 'gold' ? 50 : 0;
     const reward = baseReward + streakBonus + rarityBonus;
 
     found++;
     points += reward;
     profile.totalPearls++;
-    if (timed) {
-      profile.bestRush = Math.max(profile.bestRush, points);
-    } else {
-      profile.bestExpedition = Math.max(profile.bestExpedition, points);
-    }
+    if (timed) profile.bestRush = Math.max(profile.bestRush, points);
+    else profile.bestExpedition = Math.max(profile.bestExpedition, points);
     saveProfile();
     updateHUD();
 
     const bonusLabel = goalRarity === 'rainbow'
-      ? 'RAINBOW PEARL!'
+      ? 'TAHITIAN BLACK PEARL'
       : goalRarity === 'gold'
-        ? 'GOLDEN PEARL!'
+        ? 'SOUTH SEA GOLD'
         : combo >= 3
-          ? `${combo}× STREAK!`
+          ? `${combo}× STREAK`
           : clean
-            ? 'FIRST TRY!'
+            ? 'FIRST-TRY LOCK'
             : '';
 
-    $('message').textContent = `Pearl recovered! +${reward} points.${bonusLabel ? ' ' + bonusLabel : ''}`;
+    $('message').textContent = `Specimen recovered! +${reward} points.${bonusLabel ? ' • ' + bonusLabel : ''}`;
 
     const turbo = hasUpgrade('thrusters');
     const speedFactor = reducedMotion ? 0.1 : (turbo ? 0.68 : 1);
@@ -2284,9 +2490,7 @@
     const wholeSec = Math.ceil(remainingMs / 1000);
     if (wholeSec !== lastRushWholeSec) {
       lastRushWholeSec = wholeSec;
-      if (wholeSec <= 10 && wholeSec > 0) {
-        AudioFX.playTick(wholeSec <= 3);
-      }
+      if (wholeSec <= 10 && wholeSec > 0) AudioFX.playTick(wholeSec <= 3);
     }
     if (remainingMs <= 0) {
       finishRun();
@@ -2322,8 +2526,8 @@
 
     if (timed) {
       openDialog(
-        '60s Reef Rush',
-        'Dive through all five underwater zones as fast as you can! Every 3 pearls unlocks a deeper biome with higher difficulty.',
+        '60s Bathymetric Rush',
+        'Survey all five ocean depth zones in 60 seconds! Every 3 specimens recovered descends into a deeper zone.',
         'Start 60s Rush',
         () => {
           AudioFX.unlock();
@@ -2345,9 +2549,9 @@
 
     const pText = found === 1 ? '1 pearl' : `${found} pearls`;
     openDialog(
-      timed ? 'Time’s up!' : 'All five zones explored!',
-      `${pText} recovered • ${points.toLocaleString()} points • ${perfect} first-try hits • Best streak ${bestStreakRun}×. Total Vault: ${profile.totalPearls} pearls.`,
-      'Play again',
+      timed ? 'Survey Complete!' : 'All Five Ocean Zones Mapped!',
+      `${pText} recovered • ${points.toLocaleString()} pts • ${perfect} first-try locks • Best streak ${bestStreakRun}×. Total Vault: ${profile.totalPearls} pearls.`,
+      'New Dive',
       () => resetRun(timed),
       timed ? 'Expedition' : 'Try 60s Rush',
       () => resetRun(!timed)
@@ -2355,7 +2559,7 @@
   }
 
   // =========================================================================
-  // HUD, MODALS, SUBMARINE HANGAR & SETTINGS
+  // HUD, HANGAR & SETTINGS MODALS
   // =========================================================================
 
   function updateHUD() {
@@ -2374,15 +2578,12 @@
     const bestVal = timed ? profile.bestRush : profile.bestExpedition;
     $('best').textContent = `Best ${bestVal.toLocaleString()}`;
 
-    // Upgrade pills strip
     const activeUps = UPGRADES.filter((u) => hasUpgrade(u.id));
     $('upgradeStrip').innerHTML = activeUps.length
       ? activeUps.map((u) => `<span class="up-pill">${u.name}</span>`).join('')
-      : '<span class="tag">Collect 3 pearls for Turbo Thrusters</span>';
+      : '<span class="tag">Collect 3 pearls to unlock Azimuth Thrusters</span>';
 
-    // New upgrade badge
-    const fresh = newlyUnlockedUpgrades();
-    $('hangarBadge').hidden = fresh.length === 0;
+    $('hangarBadge').hidden = newlyUnlockedUpgrades().length === 0;
   }
 
   function updateAimReadout() {
@@ -2392,9 +2593,7 @@
 
   function openDialog(title, copy, okLabel, okAction, extraLabel = '', extraAction = null, bodyBuilder = null) {
     pausedAt = performance.now();
-    if (activeTimer) {
-      remainingMs = Math.max(0, timerUntil - pausedAt);
-    }
+    if (activeTimer) remainingMs = Math.max(0, timerUntil - pausedAt);
     AudioFX.setPaused(true);
 
     $('title').textContent = title;
@@ -2422,22 +2621,17 @@
 
   function resumeGame() {
     const now = performance.now();
-    if (activeTimer) {
-      timerUntil = now + remainingMs;
-    }
-    if (travelState) {
-      travelState.start += now - pausedAt;
-    }
+    if (activeTimer) timerUntil = now + remainingMs;
+    if (travelState) travelState.start += now - pausedAt;
   }
 
   function openZoneClearedDialog(nextBiome, unlockedUps, skinReward) {
-    const copy = `You reached ${nextBiome.depth} — entering ${nextBiome.name}! ${nextBiome.tagline}`;
     openDialog(
-      `Zone ${biomeIdx + 1} Cleared!`,
-      copy,
-      `Dive to ${nextBiome.shortName}`,
+      `Zone ${biomeIdx + 1} Surveyed!`,
+      `Descending to ${nextBiome.depth} (${nextBiome.pressure}) — entering ${nextBiome.name}. ${nextBiome.tagline}`,
+      `Descend to ${nextBiome.shortName}`,
       () => nextTarget(),
-      'Sub Hangar',
+      'DSV Hangar',
       () => openHangarModal(() => nextTarget()),
       (body) => {
         if (unlockedUps.length) {
@@ -2448,7 +2642,7 @@
           updateHUD();
           const sec = document.createElement('div');
           sec.className = 'hangar-section';
-          sec.innerHTML = `<h3>Upgrade Unlocked!</h3><div class="upgrade-grid">${unlockedUps.map((u) => `
+          sec.innerHTML = `<h3>Submersible Upgrade Unlocked</h3><div class="upgrade-grid">${unlockedUps.map((u) => `
             <div class="upgrade-card unlocked">
               <div class="u-head"><span>${u.name}</span><span class="u-tag">${u.short}</span></div>
               <div class="u-desc">${u.description}</div>
@@ -2458,7 +2652,7 @@
         if (skinReward) {
           const sec = document.createElement('div');
           sec.className = 'hangar-section';
-          sec.innerHTML = `<h3>New Hull Paint Unlocked</h3><div class="skin-row"></div>`;
+          sec.innerHTML = '<h3>New Hull Livery Unlocked</h3><div class="skin-row"></div>';
           const row = sec.querySelector('.skin-row');
           for (const skin of SKINS.filter((s) => isSkinUnlocked(s.id))) {
             const btn = document.createElement('button');
@@ -2481,19 +2675,16 @@
   }
 
   function openHangarModal(onCloseCallback = null) {
-    // Mark all currently unlocked upgrades as seen
     UPGRADES.forEach((u) => {
-      if (hasUpgrade(u.id) && !profile.seenUpgrades.includes(u.id)) {
-        profile.seenUpgrades.push(u.id);
-      }
+      if (hasUpgrade(u.id) && !profile.seenUpgrades.includes(u.id)) profile.seenUpgrades.push(u.id);
     });
     saveProfile();
     updateHUD();
 
     openDialog(
-      'Submarine Hangar',
-      `Vault: ${profile.totalPearls} lifetime pearls. Upgrades activate automatically as you collect pearls across dives.`,
-      onCloseCallback ? 'Continue Dive' : 'Back to Dive',
+      'Research Submersible Bay',
+      `Specimen Vault: ${profile.totalPearls} lifetime pearls. Hardware installs automatically on your DSV as you log recoveries.`,
+      onCloseCallback ? 'Continue Dive' : 'Return to Chart',
       () => {
         if (onCloseCallback) onCloseCallback();
         else resumeGame();
@@ -2501,22 +2692,20 @@
       '',
       null,
       (body) => {
-        // Upgrades grid
         const upSec = document.createElement('div');
         upSec.className = 'hangar-section';
-        upSec.innerHTML = `<h3>Hardware Upgrades</h3><div class="upgrade-grid">${UPGRADES.map((u) => {
+        upSec.innerHTML = `<h3>Submersible Equipment</h3><div class="upgrade-grid">${UPGRADES.map((u) => {
           const ok = hasUpgrade(u.id);
           return `<div class="upgrade-card ${ok ? 'unlocked' : 'locked'}">
-            <div class="u-head"><span>${u.name}</span><span class="u-tag">${ok ? 'ACTIVE' : u.unlockPearls + ' pearls'}</span></div>
+            <div class="u-head"><span>${u.name}</span><span class="u-tag">${ok ? 'INSTALLED' : u.unlockPearls + ' pearls'}</span></div>
             <div class="u-desc">${u.description}</div>
           </div>`;
         }).join('')}</div>`;
         body.appendChild(upSec);
 
-        // Hull skins
         const skinSec = document.createElement('div');
         skinSec.className = 'hangar-section';
-        skinSec.innerHTML = '<h3>Hull Finishes</h3><div class="skin-row"></div>';
+        skinSec.innerHTML = '<h3>Hull Liveries</h3><div class="skin-row"></div>';
         const row = skinSec.querySelector('.skin-row');
         for (const skin of SKINS) {
           const ok = isSkinUnlocked(skin.id);
@@ -2543,9 +2732,9 @@
     if (dlg.open || checkRushExpired()) return;
     if (isHelp) {
       openDialog(
-        'How to Play Pearl Patrol',
-        'Start at the center origin (0, 0). Read X first: positive moves right, negative moves left. Then read Y: positive moves up, negative moves down. Tap a shell, drag on touchscreens for the magnified crosshair, or use arrows + Enter. First-try streaks award bonus points and unlock submarine upgrades!',
-        'Got it',
+        'Navigation Briefing',
+        'Your research submersible launches from origin (0, 0). Plot X first: positive moves east (right), negative moves west (left). Then plot Y: positive ascends (up), negative descends (down). Tap a bivalve, drag on touchscreens for the magnified crosshair, or use arrows + Enter.',
+        'Roger That',
         resumeGame,
         'Restart Dive',
         () => resetRun(timed)
@@ -2555,13 +2744,12 @@
 
     openDialog(
       'Dive Paused',
-      `${found} ${found === 1 ? 'pearl' : 'pearls'} • ${points.toLocaleString()} points in ${BIOMES[biomeIdx].name}.`,
+      `${found} ${found === 1 ? 'pearl' : 'pearls'} • ${points.toLocaleString()} pts • ${BIOMES[biomeIdx].name} (${BIOMES[biomeIdx].depth}).`,
       'Resume',
       resumeGame,
       'Restart',
       () => resetRun(timed),
       (body) => {
-        // Graphics / Chromebook Eco selector
         const qSec = document.createElement('div');
         qSec.className = 'hangar-section';
         qSec.innerHTML = '<h3>Graphics & Chromebook Performance</h3><div class="quality-row"></div>';
@@ -2587,10 +2775,9 @@
         });
         body.appendChild(qSec);
 
-        // Quick Biome Preview Jump (helpful for teachers/students exploring biomes)
         const bSec = document.createElement('div');
         bSec.className = 'hangar-section';
-        bSec.innerHTML = '<h3>Explore Underwater Zone</h3><div class="biome-row"></div>';
+        bSec.innerHTML = '<h3>Explore Ocean Depth Zone</h3><div class="biome-row"></div>';
         const bRow = bSec.querySelector('.biome-row');
         BIOMES.forEach((b, idx) => {
           const btn = document.createElement('button');
@@ -2623,7 +2810,6 @@
   }
 
   function logicalToGrid(lx, ly, snapToShell = false) {
-    // Generous magnetic shell snapping on tap for small iPhone screens
     if (snapToShell) {
       let bestShell = null;
       let bestDist = 36;
@@ -2637,7 +2823,6 @@
       }
       if (bestShell) return [bestShell.x, bestShell.y];
     }
-
     const gx = Math.round((lx - CENTER_X) / STEP);
     const gy = Math.round((CENTER_Y - ly) / STEP);
     if (gx < GRID_MIN_X || gx > GRID_MAX_X || gy < GRID_MIN_Y || gy > GRID_MAX_Y) return null;
@@ -2672,11 +2857,8 @@
       return;
     }
 
-    // Desktop mouse/stylus click dives immediately
     const coord = logicalToGrid(lx, ly, true);
-    if (coord) {
-      attemptDive(coord);
-    }
+    if (coord) attemptDive(coord);
   });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -2701,9 +2883,7 @@
       return;
     }
 
-    if (e.pointerType !== 'touch') {
-      hoverCoord = logicalToGrid(lx, ly, true);
-    }
+    if (e.pointerType !== 'touch') hoverCoord = logicalToGrid(lx, ly, true);
   });
 
   function endTouchDrag(e, cancelled = false) {
@@ -2711,16 +2891,13 @@
     const chosen = touchDrag.coord;
     touchDrag.active = false;
     touchDrag.pointerId = null;
-    if (!cancelled && chosen) {
-      attemptDive(chosen);
-    }
+    if (!cancelled && chosen) attemptDive(chosen);
   }
 
   canvas.addEventListener('pointerup', (e) => endTouchDrag(e, false));
   canvas.addEventListener('pointercancel', (e) => endTouchDrag(e, true));
   canvas.addEventListener('pointerleave', () => { hoverCoord = null; });
 
-  // Touch D-pad buttons
   function stepAim(dx, dy) {
     if (dlg.open || locked) return;
     AudioFX.unlock();
@@ -2767,7 +2944,6 @@
     }
   });
 
-  // Keyboard navigation
   document.addEventListener('keydown', (e) => {
     if (dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
@@ -2797,7 +2973,6 @@
     }
   });
 
-  // Header & HUD button bindings
   $('audio').addEventListener('click', () => {
     const on = AudioFX.setSfx(!AudioFX.sfxEnabled);
     $('audio').setAttribute('aria-pressed', String(on));
@@ -2809,10 +2984,6 @@
     const on = AudioFX.setMusic(!AudioFX.musicEnabled);
     $('music').setAttribute('aria-pressed', String(on));
     $('musicSlash').setAttribute('visibility', on ? 'hidden' : 'visible');
-    if (on && !AudioFX.sfxEnabled) {
-      // Enable SFX quietly alongside music only if desired? Keep independent!
-      AudioFX.unlock();
-    }
   });
 
   $('hangarBtn').addEventListener('click', () => openHangarModal());
@@ -2828,11 +2999,11 @@
       return;
     }
     openDialog(
-      'Switch Modes?',
-      'This ends the current dive. Your Vault pearls, upgrades, and best score stay saved.',
+      'Switch Survey Mode?',
+      'This ends the current dive. Your Specimen Vault, DSV equipment, and best score stay saved.',
       'Switch Modes',
       () => resetRun(isRush),
-      'Keep Playing',
+      'Keep Diving',
       resumeGame
     );
   }
@@ -2869,7 +3040,6 @@
     const dt = Math.min(0.05, Math.max(0.001, rawDt / 1000));
     worldTime += dt;
 
-    // Track rolling FPS & adapt automatically for Chromebooks
     if (rawDt > 0 && rawDt < 250) {
       fpsSamples.push(rawDt);
       if (fpsSamples.length > 45) fpsSamples.shift();
@@ -2891,52 +3061,45 @@
       }
     }
 
-    // Update timers & submarine kinematics
     if (activeTimer && !dlg.open && !checkRushExpired()) {
       $('count').textContent = `${Math.ceil(remainingMs / 1000)}s`;
       $('meter').value = remainingMs / 1000;
     }
 
-    if (sub.shake > 0) {
-      sub.shake = Math.max(0, sub.shake - dt * 3.8);
-    }
+    if (sub.shake > 0) sub.shake = Math.max(0, sub.shake - dt * 3.8);
 
-    sub.propAngle += dt * (travelState ? (hasUpgrade('thrusters') ? 26 : 19) : 6.5);
-    if (!travelState && !reducedMotion && Math.random() < 0.04) {
-      spawnWakeBubble(sub.px - sub.facing * 24, sub.py + 2, false);
+    sub.propAngle += dt * (travelState ? (hasUpgrade('thrusters') ? 28 : 20) : 7);
+    if (!travelState && !reducedMotion && Math.random() < 0.035) {
+      spawnWakeBubble(sub.px - sub.facing * 26, sub.py + 2, false);
     }
 
     updateTravel(now, dt);
 
-    // Render frame
     const biome = BIOMES[biomeIdx];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(bgCache, 0, 0);
 
     ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
-    renderLightShaftsAndCaustics(worldTime, biome);
+    renderUnderwaterAtmosphere(worldTime, biome);
     renderKelp(worldTime);
-    updateAndRenderWildlife(dt, worldTime, biome);
-    updateAndRenderAmbientParticles(dt, worldTime, biome);
-
-    // Abyssal atmospheric spotlight layer sits beneath grid so axes & numbers stay 100% legible!
+    updateAndRenderWildlife(dt, worldTime);
+    updateAndRenderMarineSnow(dt, worldTime, biome);
     renderAbyssLighting(biome);
 
-    // Crisp cached coordinate plane
+    // Crisp bathymetric coordinate chart above atmospheric vignette
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(gridCache, 0, 0);
     ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
 
-    // Gameplay layer
     renderSonarHint(worldTime);
     renderDiveTrail();
     renderShells(worldTime, biome);
-    renderSubmarine(worldTime);
+    renderSubmersible(worldTime);
     renderReticleAndTouchLoupe(worldTime);
     updateAndRenderEffects(dt);
   }
 
-  // QA / diagnostic read-only inspection interface
+  // QA diagnostic interface
   window.__PEARL_PATROL_DEBUG__ = {
     getState: () => ({
       timed,
@@ -2957,9 +3120,7 @@
       sfxEnabled: AudioFX.sfxEnabled,
       musicEnabled: AudioFX.musicEnabled
     }),
-    setBiomeForPreview: (idx) => {
-      jumpToBiome(idx, false);
-    },
+    setBiomeForPreview: (idx) => jumpToBiome(idx, false),
     grantPearlsForPreview: (n) => {
       profile.totalPearls = Math.max(profile.totalPearls, n);
       saveProfile();
@@ -2967,7 +3128,6 @@
     }
   };
 
-  // Boot
   syncCanvasResolution(true);
   applyBiomeTheme(0, false);
   resetRun(false);
