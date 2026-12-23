@@ -1,8 +1,8 @@
 'use strict';
 
 (() => {
-  const { WORLDS, BIRDS, LEVELS } = window.AngryPigsData;
-  const AudioFX = window.AngryPigsAudio;
+  const { WORLDS, BIRDS, LEVELS } = window.AngrySlopeData;
+  const AudioFX = window.AngrySlopeAudio;
 
   const $ = (id) => document.getElementById(id);
   const canvas = $('field');
@@ -48,7 +48,7 @@
   }
 
   // Persistent progress
-  const STORAGE_KEY = 'angryPigs.slope.v1';
+  const STORAGE_KEY = 'angrySlope.v1';
   let progress = loadProgress();
   function loadProgress() {
     try {
@@ -1732,7 +1732,7 @@
   $('mapBtn').onclick = openLevelSelect;
   $('resetBtn').onclick = () => { AudioFX.playClick(); loadLevel(levelIdx); };
   $('helpBtn').onclick = () => openModal(
-    'How to Play Angry Pigs: Slope Siege',
+    'How to Play Angry Slope',
     'Your slingshot launches from (0, b) along the line y = mx + b! Tap any pig or TNT crate on the grid to inspect its coordinates, calculate slope m = (y₂ - b) / x₂, enter Rise/Run and b, and hit LAUNCH! In World 3, hitting a Steel ⊥ Bumper reflects your bird onto the perpendicular slope m⊥ = -1/m!',
     'Let’s Smash!',
     null
@@ -1818,7 +1818,7 @@
   }
 
   // QA debug hook
-  window.__ANGRY_PIGS_DEBUG__ = {
+  window.__ANGRY_SLOPE_DEBUG__ = {
     getState: () => ({
       levelId: currentLevel().id,
       world: currentLevel().world,

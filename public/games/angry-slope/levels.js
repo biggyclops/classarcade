@@ -1,6 +1,6 @@
 'use strict';
 
-window.AngryPigsData = (() => {
+window.AngrySlopeData = (() => {
   const WORLDS = [
     {
       id: 'meadow',

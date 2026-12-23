@@ -85,7 +85,7 @@
   </g>
   <!-- Title -->
   <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="1000" stroke-linejoin="round" paint-order="stroke">
-    <text x="400" y="102" font-size="68" fill="#ffffff" stroke="#2b1708" stroke-width="14">ANGRY <tspan fill="#8cf04a">PIGS</tspan></text>
-    <text x="400" y="145" font-size="28" fill="#ffe46b" stroke="#2b1708" stroke-width="8" letter-spacing="2">SLOPE SIEGE • y = mx + b</text>
+    <text x="400" y="102" font-size="68" fill="#ffffff" stroke="#2b1708" stroke-width="14">ANGRY <tspan fill="#8cf04a">SLOPE</tspan></text>
+    <text x="400" y="145" font-size="28" fill="#ffe46b" stroke="#2b1708" stroke-width="8" letter-spacing="2">SLINGSHOT SIEGE • y = mx + b</text>
   </g>
 </svg>

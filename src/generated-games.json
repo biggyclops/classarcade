@@ -1,8 +1,8 @@
 [
   {
-    "id": 1012,
-    "title": "Angry Pigs: Slope Siege",
-    "short": "ANGRY PIGS",
+    "id": 1013,
+    "title": "Angry Slope",
+    "short": "ANGRY SLOPE",
     "genre": "Physics slope slingshot",
     "skill": "Graph slope, y-intercept, and perpendicular lines",
     "description": "Enter slope (m) and y-intercept (b) to aim your slingshot tower, smash wood, glass, and stone forts, trigger TNT chain reactions, and bank perpendicular ricochets across 12 physics levels.",
@@ -14,8 +14,8 @@
       "Algebra 1B",
       "Individualized Instruction"
     ],
-    "cover": "/games/angry-pigs/cover.svg",
-    "launchUrl": "/games/angry-pigs/index.html"
+    "cover": "/games/angry-slope/cover.svg",
+    "launchUrl": "/games/angry-slope/index.html"
   },
   {
     "id": 1007,

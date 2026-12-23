@@ -1,6 +1,6 @@
 'use strict';
 
-window.AngryPigsAudio = (() => {
+window.AngrySlopeAudio = (() => {
   let ctx = null;
   let sfxGain = null;
   let musicGain = null;
