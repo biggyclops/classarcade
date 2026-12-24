@@ -960,7 +960,7 @@ label.check {
   <div id="tilt-panel">
     <button id="tilt-toggle" type="button" aria-pressed="false">Enable tilt steering</button>
     <button id="tilt-center" type="button" hidden>Recenter</button>
-    <span id="tilt-state" role="status">Hold phone sideways like a steering wheel.</span>
+    <span id="tilt-state" role="status" hidden></span>
   </div>
   <div id="touch"><section><button data-key="4">◀</button><button data-key="8">▶</button></section><section><button data-key="16">Drift</button><button data-key="32">Item</button><button data-key="2">Brake</button><button class="gas" data-key="1">Go</button></section></div>
  </div>
@@ -4903,7 +4903,7 @@ let I=new gt;I.setAttribute("position",new Ke(p,3)),I.setAttribute("color",new K
 // Device orientation uses the device's natural portrait axes, not the screen axes.
 const tiltButton = xe("tilt-toggle"), tiltCenter = xe("tilt-center"), tiltStatus = xe("tilt-state");
 let tiltEnabled = false, tiltPending = false, tiltZero = null, tiltFiltered = 0,
-    tiltLast = 0, tiltAngle = null, tiltStart = 0;
+    tiltLast = 0, tiltAngle = null, tiltStart = 0, tiltMessageTimer = 0;
 function tiltScreenAngle() {
   // Safari's legacy orientation is a useful fallback if Screen Orientation is unavailable.
   let angle = typeof window.orientation === "number" ? window.orientation : screen.orientation?.angle;
@@ -4916,7 +4916,12 @@ function tiltReset() {
   tiltStart = performance.now();
 }
 function tiltText(note) {
-  if (tiltStatus.textContent !== note) tiltStatus.textContent = note;
+  // Show calibration or error feedback once, then clear the race view.
+  if (tiltStatus.textContent === note) return;
+  clearTimeout(tiltMessageTimer);
+  tiltStatus.textContent = note;
+  tiltStatus.hidden = !note;
+  if (note) tiltMessageTimer = setTimeout(() => { tiltStatus.hidden = true; }, 3500);
 }
 function tiltUI() {
   tiltButton.setAttribute("aria-pressed", String(tiltEnabled));
@@ -4985,8 +4990,8 @@ function tiltValue(mask, now) {
     tiltText(now - tiltStart > 2000 ? "No motion signal. Use arrows or reopen in Safari." : "Hold steady to center…");
     return 0;
   }
-  const note = Math.abs(tiltFiltered) < .1 ? "Tilt left or right · centered" : tiltFiltered < 0 ? "Steering left" : "Steering right";
-  tiltText(note);
+  // Once a valid motion sample arrives, no status banner is needed during racing.
+  tiltText("");
   // Manual steering always overrides motion (even when both arrows are held).
   return mask & 12 ? 0 : tiltFiltered;
 }
