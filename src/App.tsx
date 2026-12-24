@@ -1064,13 +1064,16 @@ export default function App() {
                 <iframe
                   src={gameFrameSource(launch.launchUrl)}
                   title={launch.title}
-                  allow="fullscreen; autoplay"
+                  allow={launch.launchUrl === "/games/kart-racing/index.html" ? "fullscreen; autoplay; accelerometer; gyroscope" : "fullscreen; autoplay"}
                   sandbox={
                     launch.launchUrl === edgeMatchUrl
                       ? "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                       : "allow-scripts allow-same-origin allow-forms allow-pointer-lock"
                   }
                 />
+                {launch.launchUrl === "/games/kart-racing/index.html" && (
+                  <a className="kart-fullscreen-link" href={gameFrameSource(launch.launchUrl)} target="_blank" rel="noopener noreferrer">Open kart in new tab</a>
+                )}
                 <button className="secondary" onClick={() => setLaunch(null)}>
                   <ChevronLeft size={16} /> Back to ClassArcade
                 </button>

@@ -3114,3 +3114,9 @@ dialog::backdrop {
   font-size: .69rem;
   color: #c1becd;
 }
+
+/* Safari can restrict motion sensors inside embedded pages. */
+.kart-fullscreen-link { display:none; }
+@media (pointer:coarse) {
+  .playable-dialog .kart-fullscreen-link { display:block; position:fixed; z-index:2; left:10px; top:98px; padding:8px 10px; border:1px solid rgba(255,255,255,.3); border-radius:8px; background:rgba(6,10,20,.85); color:white; font-size:10px; text-decoration:none; }
+}
