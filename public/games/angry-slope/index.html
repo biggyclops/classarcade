@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Enter slope (m) and y-intercept (b) to aim a slingshot tower, smash physics forts, and bank perpendicular ricochets across 12 Algebra levels.">
+  <title>Angry Slope · ClassArcade</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2369c43b' stroke='%23235714' stroke-width='2'/%3E%3Cellipse cx='16' cy='18' rx='7' ry='5' fill='%239df065'/%3E%3Ccircle cx='13.5' cy='18' r='1.5' fill='%231c4710'/%3E%3Ccircle cx='18.5' cy='18' r='1.5' fill='%231c4710'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>
+        <svg class="pig-logo" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="10" cy="10" r="5" fill="#69c43b" stroke="#225212" stroke-width="2"/>
+          <circle cx="30" cy="10" r="5" fill="#69c43b" stroke="#225212" stroke-width="2"/>
+          <circle cx="20" cy="21" r="15" fill="#77d646" stroke="#225212" stroke-width="2.4"/>
+          <circle cx="14" cy="18" r="3.4" fill="#fff"/><circle cx="14.5" cy="18" r="1.6" fill="#111"/>
+          <circle cx="26" cy="18" r="3.4" fill="#fff"/><circle cx="25.5" cy="18" r="1.6" fill="#111"/>
+          <ellipse cx="20" cy="24" rx="7" ry="5" fill="#a8f573" stroke="#2b6618" stroke-width="1.8"/>
+          <circle cx="17.5" cy="24" r="1.4" fill="#183d0d"/><circle cx="22.5" cy="24" r="1.4" fill="#183d0d"/>
+        </svg>
+        ANGRY <span>SLOPE</span>
+      </h1>
+
+      <div class="level-pill">
+        <button id="prevLvl" type="button" aria-label="Previous level">◀</button>
+        <span id="lvlBadge">L1 • Timber Outpost</span>
+        <button id="nextLvl" type="button" aria-label="Next level">▶</button>
+        <button id="mapBtn" type="button">Levels</button>
+      </div>
+
+      <div class="buttons">
+        <button id="audioBtn" class="icon-btn" type="button" aria-label="Toggle sound effects" title="Sound effects" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 8h4l6-5v18l-6-5H3Z"/>
+            <path id="sfxWave" d="M17 10l5 5m0-5-5 5"/>
+          </svg>
+        </button>
+        <button id="musicBtn" class="icon-btn" type="button" aria-label="Toggle music" title="Background music" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 18V6l11-2v12"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="17" cy="16" r="3"/>
+            <path id="musicSlash" d="M3 3l18 18"/>
+          </svg>
+        </button>
+        <button id="helpBtn" class="icon-btn" type="button" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.1"/>
+          </svg>
+        </button>
+        <button id="resetBtn" class="icon-btn" type="button" aria-label="Restart level" title="Restart level">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="play">
+      <div class="stage-wrap">
+        <canvas
+          id="field"
+          width="840"
+          height="540"
+          role="application"
+          aria-label="Angry Slope coordinate battlefield. Set slope and y-intercept then launch."
+          tabindex="0"
+        ></canvas>
+        <div class="stage-hud" aria-hidden="true">
+          <span id="worldChip" class="chip world">World 1 • Pure Slope</span>
+          <span id="pigsChip" class="chip">Pigs Left: 2</span>
+        </div>
+      </div>
+
+      <aside>
+        <div class="aside-top">
+          <div class="tag" id="conceptTag">World 1 • Slope m = rise / run</div>
+          <div class="flex">
+            <h2 id="lvlTitle">Timber Outpost</h2>
+            <span class="tag" id="starsTotal">★ 0/36</span>
+          </div>
+        </div>
+
+        <div class="eq-card">
+          <div class="tag">Launch Equation</div>
+          <div id="eqDisplay" aria-live="polite">
+            y = (<span class="c-rise">1</span>/<span class="c-run">2</span>)x + <span class="c-b">1</span>
+          </div>
+          <div class="eq-type-row">
+            <input id="eqInput" type="text" aria-label="Type equation or slope like 1/2 or y = -1/2x + 7" placeholder="Type e.g. 1/2 or y=-1/2x+7">
+            <button id="applyEq" type="button">Set</button>
+          </div>
+        </div>
+
+        <div class="stepper-grid">
+          <div class="stepper-box">
+            <div class="stepper-head">
+              <span class="c-rise">Rise (Δy)</span>
+              <span>↕</span>
+            </div>
+            <div class="stepper-ctrl">
+              <button id="riseDec" type="button" aria-label="Decrease rise">−</button>
+              <span id="riseVal" class="stepper-val c-rise">1</span>
+              <button id="riseInc" type="button" aria-label="Increase rise">+</button>
+            </div>
+          </div>
+
+          <div class="stepper-box">
+            <div class="stepper-head">
+              <span class="c-run">Run (Δx)</span>
+              <span>→</span>
+            </div>
+            <div class="stepper-ctrl">
+              <button id="runDec" type="button" aria-label="Decrease run">−</button>
+              <span id="runVal" class="stepper-val c-run">3</span>
+              <button id="runInc" type="button" aria-label="Increase run">+</button>
+            </div>
+          </div>
+
+          <div id="bBox" class="stepper-box full">
+            <div class="stepper-head">
+              <span class="c-b">Y-Int (b)</span>
+              <span id="bLockLabel">Locked</span>
+            </div>
+            <div class="stepper-ctrl">
+              <button id="bDec" type="button" aria-label="Decrease y-intercept">−</button>
+              <span id="bVal" class="stepper-val c-b">1</span>
+              <button id="bInc" type="button" aria-label="Increase y-intercept">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="tag" style="margin-bottom:5px">Slingshot Ammo</div>
+          <div id="quiver" class="quiver" role="group" aria-label="Select bird type"></div>
+        </div>
+
+        <div class="launch-row">
+          <button id="launchBtn" class="launch-btn" type="button">LAUNCH!</button>
+          <button id="hintBtn" class="hint-btn" type="button">Rise/Run</button>
+        </div>
+
+        <div id="statusMsg" role="status" aria-live="polite"></div>
+
+        <div class="stats">
+          <div><div class="tag">Score</div><b id="scoreVal">0</b></div>
+          <div><div class="tag">Birds</div><b id="birdsVal">3</b></div>
+          <div><div class="tag">Pigs</div><b id="pigsVal" class="c-rise">2</b></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      <span>Set slope <b class="c-rise">rise</b>/<b class="c-run">run</b> and <b class="c-b">b</b>, then hit <b>LAUNCH!</b> <span class="keys">Press <kbd>Enter</kbd> to fire, <kbd>R</kbd> to restart, <kbd>H</kbd> for Rise/Run hint.</span></span>
+      <span id="bestScore">Best 0</span>
+    </footer>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <h2 id="modalTitle"></h2>
+    <div id="modalStars" class="star-row" hidden></div>
+    <p id="modalCopy"></p>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button id="modalOk" class="launch-btn" type="button">Continue</button>
+      <button id="modalExtra" type="button">Replay</button>
+    </div>
+  </dialog>
+
+  <script src="levels.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
